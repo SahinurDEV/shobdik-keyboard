@@ -48,7 +48,7 @@ val DarkTn = TnColors(
 val LocalTn = staticCompositionLocalOf { LightTn }
 
 @Composable
-fun TypeNovaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun AppTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val tn = if (dark) DarkTn else LightTn
     val scheme = if (dark) darkColorScheme(
         primary = tn.brandPrimary, onPrimary = Color(0xFF14141A),

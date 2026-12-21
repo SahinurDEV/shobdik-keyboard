@@ -14,6 +14,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "typenova"
+rootProject.name = "shobdik"
 include(":app")
 include(":core:bangla")

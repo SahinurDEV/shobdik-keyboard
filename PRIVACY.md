@@ -1,6 +1,6 @@
 # Privacy
 
-TypeNova is built so that what you type stays on your phone.
+Shobdik Keyboard is built so that what you type stays on your phone.
 
 ## What the keyboard can and cannot do
 
@@ -39,5 +39,5 @@ managers and banking apps) is never added to the clipboard history.
 ## Android's keyboard warning
 
 When you turn on any keyboard, Android warns that it may be able to collect everything you type.
-That is true of every keyboard app, which is why Android always asks. TypeNova's code is public
+That is true of every keyboard app, which is why Android always asks. Shobdik's code is public
 so anyone can check what it does: https://github.com/SahinurDEV/typenova-keyboard

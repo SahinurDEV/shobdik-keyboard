@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping. TypeNova is free and stays free, so every improvement reaches everyone.
+Thank you for helping. Shobdik Keyboard is free and stays free, so every improvement reaches everyone.
 
 ## Ways to help
 

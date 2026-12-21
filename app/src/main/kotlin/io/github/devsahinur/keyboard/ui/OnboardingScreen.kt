@@ -49,7 +49,7 @@ import io.github.devsahinur.keyboard.ui.theme.LocalTn
 import kotlinx.coroutines.delay
 
 /**
- * First run: what TypeNova is, then Android's two steps (turn on, choose), each explained
+ * First run: what the app is, then Android's two steps (turn on, choose), each explained
  * plainly, then layouts. Android shows its own warning when you turn on any keyboard;
  * we say why before it appears, and never imitate it.
  */

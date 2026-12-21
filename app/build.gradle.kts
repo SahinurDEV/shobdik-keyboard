@@ -6,13 +6,23 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Release signing is read from keystore.properties, which is never committed.
-// Without that file the release build is left unsigned.
+// Release signing comes from keystore.properties (never committed) or, on CI, from
+// environment variables filled from GitHub secrets. Without either, `-PsignWithDebugKey=true`
+// signs the release build with the debug key so it can still be installed for testing.
 val keystoreFile = rootProject.file("keystore.properties")
-val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use(::load) }
+val keystore = Properties().apply {
+    if (keystoreFile.exists()) keystoreFile.inputStream().use(::load)
+    System.getenv("SIGNING_STORE_FILE")?.takeIf { it.isNotBlank() }?.let {
+        setProperty("storeFile", it)
+        setProperty("storePassword", System.getenv("SIGNING_STORE_PASSWORD").orEmpty())
+        setProperty("keyAlias", System.getenv("SIGNING_KEY_ALIAS").orEmpty())
+        setProperty("keyPassword", System.getenv("SIGNING_KEY_PASSWORD").orEmpty())
+    }
+}
+val hasReleaseKey = keystore.getProperty("storeFile") != null
 
 android {
-    // The id stays brand-neutral on purpose: TypeNova is a placeholder name,
+    // The id stays brand-neutral on purpose so the display name can change,
     // and an application id can never change once the app is published.
     namespace = "io.github.devsahinur.keyboard"
     compileSdk {
@@ -30,7 +40,7 @@ android {
     }
 
     signingConfigs {
-        if (keystoreFile.exists()) {
+        if (hasReleaseKey) {
             create("release") {
                 storeFile = rootProject.file(keystore.getProperty("storeFile"))
                 storePassword = keystore.getProperty("storePassword")
@@ -50,6 +60,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+                ?: if (findProperty("signWithDebugKey") == "true") signingConfigs.getByName("debug") else null
         }
     }
 

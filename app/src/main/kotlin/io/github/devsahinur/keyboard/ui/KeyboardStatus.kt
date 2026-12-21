@@ -8,7 +8,7 @@ import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import io.github.devsahinur.keyboard.ime.KeyboardService
 
-/** Is TypeNova turned on in system settings, and is it the keyboard in use? */
+/** Is the keyboard turned on in system settings, and is it the keyboard in use? */
 object KeyboardStatus {
 
     const val REPO_URL = "https://github.com/SahinurDEV/typenova-keyboard"
@@ -26,7 +26,7 @@ object KeyboardStatus {
         return ComponentName.unflattenFromString(current) == id(context)
     }
 
-    /** Opens Android's own keyboard list, where the user turns TypeNova on. */
+    /** Opens Android's own keyboard list, where the user turns the keyboard on. */
     fun openEnableSettings(context: Context) {
         context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

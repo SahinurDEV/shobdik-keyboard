@@ -13,7 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.devsahinur.keyboard.settings.Prefs
-import io.github.devsahinur.keyboard.ui.theme.TypeNovaTheme
+import io.github.devsahinur.keyboard.ui.theme.AppTheme
 
 /** Every screen of the companion app. The argument is kept as text so the stack survives rotation. */
 sealed class Route(val key: String, val arg: String? = null) {
@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         val prefs = Prefs(this)
         if (savedInstanceState == null) requested.value = intent?.getStringExtra(EXTRA_SCREEN)
         setContent {
-            TypeNovaTheme {
+            AppTheme {
                 App(prefs)
             }
         }

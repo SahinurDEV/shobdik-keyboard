@@ -1,68 +1,174 @@
-# TypeNova
+<div align="center">
 
-A free, open-source Bangla and English keyboard for Android. It works fully offline: the
-keyboard has no internet permission, so nothing you type can leave your phone.
+# Shobdik Keyboard · শব্দিক কিবোর্ড
 
-> **TypeNova is a working name** and will change. See [Renaming](#renaming).
+**A free, open-source Bangla and English keyboard for Android that works completely offline.**
+
+[![Release APK](https://github.com/SahinurDEV/typenova-keyboard/actions/workflows/release.yml/badge.svg)](https://github.com/SahinurDEV/typenova-keyboard/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/SahinurDEV/typenova-keyboard?include_prereleases&label=download)](https://github.com/SahinurDEV/typenova-keyboard/releases)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![No internet permission](https://img.shields.io/badge/internet%20permission-none-success)
+
+<img src="docs/screenshots/phonetic.png" width="240" alt="Avro phonetic typing with Bangla suggestions">
+<img src="docs/screenshots/jatiyo.png" width="240" alt="Jatiyo layout with shift characters shown on the keys">
+<img src="docs/screenshots/settings.png" width="240" alt="Typing and suggestion settings">
+
+</div>
+
+---
+
+Shobdik has no internet permission, so nothing you type can leave your phone. It has no ads,
+no account and no paid version, and every feature works offline.
+
+## Contents
+
+- [Features](#features)
+- [Download](#download)
+- [Privacy](#privacy)
+- [Build from source](#build-from-source)
+- [Releases and CI/CD](#releases-and-cicd)
+- [Project structure](#project-structure)
+- [Layout file format](#layout-file-format)
+- [Contributing](#contributing)
+- [License and credits](#license-and-credits)
 
 ## Features
 
-- **Layouts:** English (QWERTY), অভ্র ফোনেটিক, প্রভাত, জাতীয় (২০১৮), জাতীয় and সহজ (beta).
-  Turn on up to three, then swipe the space bar (`‹ English ›`) or tap the globe key to switch.
-- **Phonetic typing:** type `ami bangla bhalobashi` and get `আমি বাংলা ভালোবাসি`. A local word
-  list picks the likely spelling, and the keyboard remembers which spelling you choose.
-- **Suggestions** for Bangla and English, learned on the phone only.
-- **Customize everything:** edit any key (output, shift, long-press list, width, position), add
-  rows, make your own layouts, design themes colour by colour, and reorder the toolbar. You can
-  also change height, spacing, corner radius, sound, vibration and gestures.
-- **Panels:** clipboard history (pin, expiry), emoji with recents, and cursor keys.
-- **Backup:** save all settings, layouts and themes to a file you keep, restore it, or switch
-  between named profiles.
-- **Private by design:** password and incognito fields get no suggestions, no learning and no
-  clipboard history. See [PRIVACY.md](PRIVACY.md).
-- **Fits every phone:** small screens, large fonts, landscape, tablets, split screen and
-  gesture or 3-button navigation.
-- The app is in English and Bangla.
+### Typing
 
-There is no paid version, no ads and no account.
+| | |
+|---|---|
+| **Layouts** | English (QWERTY), অভ্র ফোনেটিক, প্রভাত, জাতীয় (২০১৮), জাতীয়, সহজ (beta) |
+| **Switching** | Keep up to three layouts on and swipe the space bar (`‹ অভ্র ›`) to move between them. A globe key is optional. |
+| **Phonetic** | Type `ami banglay gan gai` and get `আমি বাংলায় গান গাই`. The word list picks the likely spelling (`bhalo` → ভালো), and the keyboard remembers the spellings you choose. |
+| **Suggestions** | Completions from about 35,000 Bangla and 40,000 English words, plus words you type often. |
+| **Next word** | Learns which word you usually type next. This stays on your phone. |
+| **Auto-correct** | Fixes small English typos when you press space (`teh` → the). Press backspace straight away to undo it. |
+| **Offensive words** | Kept out of suggestions unless you turn this off. |
+| **Long-press** | Symbols on the letters (`a` → @, `k` → (…), digits on the top row and accents on vowels. The small hint in each key's corner shows what a long-press types. |
 
-## Build
+### Panels and tools
 
-You need JDK 17 or newer and the Android SDK (Android Studio installs both).
+- **Clipboard history.** Pin items and choose how long the rest are kept. It skips copies from
+  password fields and copies an app marks sensitive.
+- **Emoji.** Grouped by category, with recents. Only emoji your phone can draw are shown.
+- **Cursor and selection keys.** Arrow keys, select, select all, copy, cut and paste.
+- **Voice typing.** Hands over to your phone's voice keyboard, for example Google voice typing.
+- **Gestures.** Slide on the space bar to move the cursor, swipe left on delete to delete a
+  whole word, and optionally use the volume keys to move the cursor.
+
+### Make it yours
+
+- Edit any key: what it types, its shift character, long-press list, label, width and position.
+  You can also add rows or build a whole new layout.
+- Use the built-in themes or design your own colour by colour, with an automatic dark theme.
+- Set the keyboard height separately for portrait and landscape, and change key spacing, corner
+  radius, sound, vibration, key preview and long-press delay.
+- Reorder the toolbar and choose which buttons it shows.
+- Save everything to a backup file, restore it on another phone, or switch between named profiles.
+
+### Works on every phone
+
+Shobdik fits small screens and tablets, large system fonts, landscape, split screen, and
+gesture or 3-button navigation. The app is in English and Bangla.
+
+## Download
+
+Get the APK from [**Releases**](https://github.com/SahinurDEV/typenova-keyboard/releases):
+
+- **Latest build** is rebuilt automatically after every change to `main`.
+- **Versioned releases** (`v1.0.0` and later) are stable builds.
+
+After installing, open the app and follow the three setup steps: turn the keyboard on, choose
+it, and pick your layouts.
+
+## Privacy
+
+| | |
+|---|---|
+| Internet | None. The app does not request the `INTERNET` permission. |
+| Password and incognito fields | No suggestions, no learning, no clipboard history, English layout only. |
+| What is stored | Settings, your own layouts and themes, learned words, next-word pairs, and clipboard items if history is on. All of it stays in the app's private storage. |
+| Cloud backup | Off (`allowBackup="false"`). Backups go only into files you save yourself. |
+| Deleting data | **Privacy → Clear learned words**, or **Customize → Backup → Reset everything**. |
+
+Android warns that any keyboard *could* collect what you type. This one doesn't, and the code
+is here so anyone can check. Full details are in [PRIVACY.md](PRIVACY.md).
+
+## Build from source
+
+You need JDK 17 or newer and the Android SDK; Android Studio installs both.
 
 ```sh
-./gradlew assembleDebug                        # app/build/outputs/apk/debug/app-debug.apk
+git clone https://github.com/SahinurDEV/typenova-keyboard.git
+cd typenova-keyboard
+
+./gradlew assembleDebug                        # → app/build/outputs/apk/debug/
 ./gradlew :core:bangla:test testDebugUnitTest  # unit tests
+./gradlew installDebug                         # install on a connected phone
 ```
 
-Install with `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Then open TypeNova
-and follow the setup steps.
+The debug build installs next to a release build. Its id is `io.github.devsahinur.keyboard.debug`.
 
-To build a signed release, create `keystore.properties` in the project root (it is git-ignored):
+### Signed release
+
+Create a `keystore.properties` file in the project root. Git ignores it.
 
 ```properties
-storeFile=/path/to/release.jks
+storeFile=/absolute/path/to/release.jks
 storePassword=…
 keyAlias=…
 keyPassword=…
 ```
 
-Then run `./gradlew assembleRelease`.
+Then run `./gradlew assembleRelease`. To build an installable test release without your own key,
+run `./gradlew assembleRelease -PsignWithDebugKey=true`.
 
-## Project layout
+## Releases and CI/CD
 
-| Path | What it is |
+| Workflow | Runs on | What it does |
+|---|---|---|
+| [`build.yml`](.github/workflows/build.yml) | Pull requests and branches other than `main` | Unit tests, then a debug APK as a build artifact |
+| [`release.yml`](.github/workflows/release.yml) | Every push to `main` | Tests, then a release APK published as the rolling **Latest build** pre-release |
+| | Tags `v*`, e.g. `git tag v1.0.0 && git push --tags` | Tests, then a permanent release with that version and notes generated from the commits |
+| | **Actions → Release APK → Run workflow** | Either of the above, started by hand |
+
+**Turning automatic releases off or on:** set the repository variable `AUTO_RELEASE` to `false`
+under *Settings → Secrets and variables → Actions → Variables*. Delete the variable to turn them
+back on.
+
+**Signing:** add the secrets below so every release is signed with the same key and can update
+the previous install. Without them the APK is signed with a temporary key: it installs, but it
+can't update an earlier build.
+
+| Secret | Value |
 |---|---|
-| `core/bangla` | Pure Kotlin: phonetic conversion, Bangla text rules, word lists, suggestions. Unit-tested. |
-| `app/.../ime` | The keyboard service, key drawing, layouts, panels, themes and dictionaries. |
-| `app/.../ui` | The companion app (Jetpack Compose): setup, settings, editors and backup. |
-| `app/src/main/assets/layouts` | Built-in layouts as JSON. |
-| `app/src/main/assets/dict` | Word lists: one word per line, most common first. |
+| `SIGNING_KEYSTORE_BASE64` | `base64 -w0 release.jks` |
+| `SIGNING_STORE_PASSWORD` | Keystore password |
+| `SIGNING_KEY_ALIAS` | Key alias |
+| `SIGNING_KEY_PASSWORD` | Key password |
 
-## Layout format
+Each release also has a `SHA256SUMS.txt` file for checking the download.
 
-Each layout is one JSON file. The number row, bottom row and symbol pages are added by the
-keyboard, so a layout file only describes the letter rows.
+## Project structure
+
+```
+core/bangla/            Pure Kotlin, unit-tested: phonetic engine, Bangla text rules,
+                        word lists, phonetic suggestions, auto-correct
+app/src/main/
+  kotlin/.../ime/       Keyboard service, key drawing, layouts, panels, themes, dictionaries
+  kotlin/.../ui/        Companion app (Jetpack Compose): setup, settings, editors, backup
+  kotlin/.../settings/  Preferences, theme store, backup and profiles
+  assets/layouts/       Built-in layouts (JSON)
+  assets/dict/          Word lists (one word per line, most common first) and blocked words
+.github/workflows/      CI (build.yml) and CD (release.yml)
+```
+
+## Layout file format
+
+Each layout is one JSON file that describes only the letter rows. The keyboard adds the number
+row, the bottom row and the symbol pages itself.
 
 ```json
 {
@@ -72,6 +178,7 @@ keyboard, so a layout file only describes the letter rows.
   "language": "bn",
   "engine": "direct",
   "autoVowel": true,
+  "shiftIsPage": true,
   "rows": [
     [ { "c": "ক", "s": "খ", "p": ["ক্ষ"] }, { "t": "delete", "w": 1.5 } ]
   ]
@@ -80,45 +187,40 @@ keyboard, so a layout file only describes the letter rows.
 
 | Field | Meaning |
 |---|---|
-| `engine` | `direct` (each key types its character) or `phonetic` (Latin letters are turned into Bangla). |
-| `autoVowel` | Show a vowel sign as the full vowel when it does not follow a consonant (ি alone → ই). |
-| `shiftIsPage` | Shift shows a second set of characters instead of capitals. |
-| `karStrip` | Show vowel signs in the suggestion bar. |
-| `beta`, `note` | Mark a layout as unfinished, and explain where it came from. |
-| key `c` / `s` | Character typed, and with shift. |
-| key `l` / `ls` | Label shown, if different from what is typed. |
-| key `p` / `ps` | Long-press choices, and with shift. |
-| key `h` | Small hint in the corner. |
-| key `w` | Width; 1 is a normal key. |
-| key `t` | Special key: `shift`, `delete`, `enter`, `space`, `globe`, `emoji`. |
+| `engine` | `direct`: each key types its character. `phonetic`: Latin letters become Bangla. |
+| `autoVowel` | A vowel sign that does not follow a consonant becomes the full vowel (ি alone → ই). |
+| `shiftIsPage` | Shift shows a second set of characters instead of capitals. The shift character appears in the key's corner. |
+| `karStrip` | Show vowel signs in the suggestion bar after a consonant. |
+| `beta`, `note` | Mark a layout as unfinished, and say where it came from. |
+| key `c` / `s` | Character typed, and typed with shift |
+| key `l` / `ls` | Label, if different from what is typed |
+| key `p` / `ps` | Long-press choices, and with shift |
+| key `h` | Corner hint, if the automatic one should be different |
+| key `w` | Width; 1 is a normal key |
+| key `t` | Special key: `shift`, `delete`, `enter`, `space`, `globe`, `emoji` |
 
-Layouts edited in the app are saved as the same JSON under the app's private files and are
-included in backups.
+Layouts edited in the app are saved in the same format and are included in backups.
 
-### Accuracy of the layouts
+**How accurate the layouts are:**
 
 - **জাতীয় (২০১৮)** follows the 2018 revision as far as we know it. It still needs checking
-  against the BDS 1738:2018 standard, and corrections are very welcome.
-- **প্রভাত** follows the X keyboard (`bd probhat`) map.
-- **অভ্র ফোনেটিক** is our own implementation of the Avro phonetic rules, not Avro's code.
-
-## Renaming
-
-The app id `io.github.devsahinur.keyboard` is brand-neutral, so a rename does not change the
-package. To rebrand:
-
-1. Replace `TypeNova` in `app/src/main/res/values/strings.xml` and `values-bn/strings.xml`.
-2. Change the colours in `res/drawable/logo.xml` and `res/drawable/ic_launcher_*.xml`.
-3. Change `REPO_URL` in `ui/KeyboardStatus.kt` if the repository moves.
-4. Optionally rename the `Theme.TypeNova` style. Keep the backup format name `typenova-backup`
-   so old backups still restore.
+  against BDS 1738:2018, and corrections are welcome.
+- **প্রভাত** is based on the X keyboard `bd probhat` map, arranged into phone rows.
+- **অভ্র ফোনেটিক** is our own implementation of the Avro phonetic rules. It contains no Avro code.
 
 ## Contributing
 
-Bug reports, layouts, word lists, translations and code are all welcome. See
-[CONTRIBUTING.md](CONTRIBUTING.md). The design is in a public Figma file:
-https://www.figma.com/design/jpAs6iQ41yUafK2nBUBAqS
+Bug reports, layout fixes, word lists, translations and code are all welcome. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) first. The UI design is in a
+[public Figma file](https://www.figma.com/design/jpAs6iQ41yUafK2nBUBAqS).
 
-## License
+## License and credits
 
-GPL-3.0. See [LICENSE](LICENSE).
+Shobdik Keyboard is licensed under the [GNU GPL v3.0](LICENSE).
+
+- The word lists are built from [FrequencyWords](https://github.com/hermitdave/FrequencyWords)
+  by Hermit Dave (CC BY-SA 4.0, from OpenSubtitles 2018), merged with words written for this
+  project.
+- Icons are Material Symbols (Apache 2.0).
+
+Shobdik is an independent project and is not affiliated with any other keyboard app.
