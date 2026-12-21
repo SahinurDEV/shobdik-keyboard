@@ -12,7 +12,7 @@
 
 <img src="docs/screenshots/phonetic.png" width="240" alt="Avro phonetic typing with Bangla suggestions">
 <img src="docs/screenshots/jatiyo.png" width="240" alt="Jatiyo layout with shift characters shown on the keys">
-<img src="docs/screenshots/settings.png" width="240" alt="Typing and suggestion settings">
+<img src="docs/screenshots/settings.png" width="240" alt="Home screen with setup status and settings tiles">
 
 </div>
 
