@@ -157,6 +157,7 @@ class CandidateBar(context: Context) : View(context) {
         "cursor" -> R.drawable.ic_cursor
         "settings" -> R.drawable.ic_settings
         "hide" -> R.drawable.ic_keyboard_hide
+        "voice" -> R.drawable.ic_mic
         else -> R.drawable.ic_settings
     }
 

@@ -8,7 +8,7 @@ import android.content.SharedPreferences
  * The keyboard reads these synchronously when it opens, so nothing here is async.
  */
 class Prefs(context: Context) {
-    val sp: SharedPreferences = context.applicationContext.getSharedPreferences("typenova", Context.MODE_PRIVATE)
+    val sp: SharedPreferences = context.applicationContext.getSharedPreferences("typenova", Context.MODE_PRIVATE) // file name kept so settings survive the rename
 
     /** Layouts in switching order. At most [MAX_LAYOUTS], at least one. */
     var enabledLayouts: List<String>
@@ -26,7 +26,9 @@ class Prefs(context: Context) {
 
     var numberRow by bool("number_row", false)
     var banglaDigits by bool("bangla_digits", true)
-    var showGlobe by bool("show_globe", true)
+    var showGlobe by bool("show_globe", false)
+    var showEmojiKey by bool("show_emoji_key", true)
+    var keyHints by bool("key_hints", true)
     var spaceSwipeSwitch by bool("space_swipe_switch", true)
     var keyPreview by bool("key_preview", true)
     var keySound by bool("key_sound", false)
@@ -36,6 +38,7 @@ class Prefs(context: Context) {
     var longPressMs by int("long_press_ms", 350)
     /** Keyboard height, percent of the default. */
     var heightPercent by int("height_percent", 100)
+    var heightPercentLandscape by int("height_percent_land", 100)
     var keyGapScale by int("key_gap_percent", 100)
     var keyRadius by int("key_radius_dp", 8)
     var oneHanded by string("one_handed", "off") // off | left | right
@@ -46,10 +49,14 @@ class Prefs(context: Context) {
     var learnWords by bool("learn_words", true)
     var phoneticDictionary by bool("phonetic_dictionary", true)
     var autoSpaceAfterPick by bool("auto_space_after_pick", true)
+    var nextWord by bool("next_word", true)
+    var autoCorrect by bool("auto_correct", true)
+    var blockOffensive by bool("block_offensive", true)
 
     var deleteSwipeWord by bool("gesture_delete_swipe", true)
     var spaceCursorMove by bool("gesture_space_cursor", true)
     var swipeUpShift by bool("gesture_swipe_up_shift", false)
+    var volumeCursor by bool("volume_cursor", false)
 
     var clipboardHistory by bool("clipboard_history", true)
     var clipboardKeepHours by int("clipboard_keep_hours", 24)
@@ -82,7 +89,7 @@ class Prefs(context: Context) {
         const val K_LAYOUTS = "enabled_layouts"
         const val K_CURRENT = "current_layout"
         val DEFAULT_LAYOUTS = listOf("en_qwerty", "bn_avro", "bn_jatiyo")
-        val DEFAULT_TOOLBAR = listOf("layouts", "clipboard", "emoji", "theme", "settings", "hide")
-        val ALL_TOOLBAR = listOf("layouts", "clipboard", "emoji", "theme", "numpad", "cursor", "settings", "hide")
+        val DEFAULT_TOOLBAR = listOf("layouts", "clipboard", "emoji", "cursor", "theme", "settings", "voice")
+        val ALL_TOOLBAR = listOf("layouts", "clipboard", "emoji", "theme", "numpad", "cursor", "settings", "voice", "hide")
     }
 }

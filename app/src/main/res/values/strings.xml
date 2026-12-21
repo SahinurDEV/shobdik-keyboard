@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TypeNova</string>
+    <string name="app_name">Shobdik Keyboard</string>
     <string name="subtype_bangla">Bangla</string>
     <string name="subtype_english">English</string>
     <string name="private_mode_bar">Private field · nothing is saved</string>
@@ -38,13 +38,13 @@
     <string name="promise_free">Completely free and open source. No ads, no subscription, no account.</string>
     <string name="promise_layouts">Avro phonetic, Jatiyo, Probhat, Sohoj and English. Swipe the space bar to switch.</string>
     <string name="promise_custom">Change keys, colours, sizes and the toolbar yourself. Saved on your phone only.</string>
-    <string name="onb_enable_title">Turn on TypeNova</string>
-    <string name="onb_enable_body">Android keeps a list of keyboards. Tap the button, find TypeNova in the list and switch it on. Then come back here.</string>
+    <string name="onb_enable_title">Turn on Shobdik</string>
+    <string name="onb_enable_body">Android keeps a list of keyboards. Tap the button, find Shobdik in the list and switch it on. Then come back here.</string>
     <string name="onb_warning_title">About the warning Android shows</string>
-    <string name="onb_warning_body">Android shows the same message for every keyboard: it may be able to collect what you type. That is true of any keyboard app, so Android always asks. TypeNova has no internet permission, keeps nothing from password fields, and its code is public for anyone to check.</string>
+    <string name="onb_warning_body">Android shows the same message for every keyboard: it may be able to collect what you type. That is true of any keyboard app, so Android always asks. Shobdik has no internet permission, keeps nothing from password fields, and its code is public for anyone to check.</string>
     <string name="onb_enable_button">Open keyboard list</string>
-    <string name="onb_select_title">Choose TypeNova</string>
-    <string name="onb_select_body">Now pick TypeNova as the keyboard you use. Android will show its keyboard chooser.</string>
+    <string name="onb_select_title">Choose Shobdik</string>
+    <string name="onb_select_body">Now pick Shobdik as the keyboard you use. Android will show its keyboard chooser.</string>
     <string name="onb_select_button">Choose keyboard</string>
     <string name="onb_layouts_title">Pick your layouts</string>
     <string name="onb_layouts_body">Turn on up to three. Swipe the space bar left or right to move between them. You can change this any time.</string>
@@ -52,10 +52,10 @@
     <string name="onb_done_body">Try it below. Long-press keys for more characters, and swipe the space bar to switch layouts.</string>
     <string name="onb_finish">Finish</string>
     <string name="home_setup_title">Finish setting up</string>
-    <string name="home_setup_enable">TypeNova is not turned on in Android settings yet.</string>
-    <string name="home_setup_select">TypeNova is on but not the keyboard in use.</string>
+    <string name="home_setup_enable">Shobdik is not turned on in Android settings yet.</string>
+    <string name="home_setup_select">Shobdik is on but not the keyboard in use.</string>
     <string name="home_setup_button">Set up</string>
-    <string name="home_ready">TypeNova is your keyboard</string>
+    <string name="home_ready">Shobdik is your keyboard</string>
     <string name="home_layouts_on">Layouts on</string>
     <string name="home_change">Change</string>
     <string name="home_settings">Settings</string>
@@ -145,16 +145,16 @@
     <string name="set_globe_long">Hold the globe key</string>
     <string name="set_globe_long_sub">Opens Android\'s keyboard chooser</string>
     <string name="privacy_card_title">What you type stays on your phone</string>
-    <string name="privacy_card_body">TypeNova asks Android for no internet permission at all. It cannot send what you type anywhere.</string>
+    <string name="privacy_card_body">Shobdik asks Android for no internet permission at all. It cannot send what you type anywhere.</string>
     <string name="section_what_stays">How it works</string>
     <string name="privacy_point_1">Password fields: no suggestions, no learning, nothing saved. Bangla layouts switch to English there.</string>
-    <string name="privacy_point_2">Apps can mark a field as private (incognito). TypeNova treats it like a password field.</string>
+    <string name="privacy_point_2">Apps can mark a field as private (incognito). Shobdik treats it like a password field.</string>
     <string name="privacy_point_3">Learned words are kept in a file only this app can read. Clear them below at any time.</string>
     <string name="privacy_point_4">Clipboard history stays on the phone, skips passwords, and clears itself after the time you set.</string>
     <string name="privacy_point_5">Android backup is off for this app; your data moves only in backup files you save yourself.</string>
     <string name="section_learning">Learning</string>
     <string name="privacy_clear">Clear learned words</string>
-    <string name="privacy_clear_sub">Words and phonetic choices TypeNova remembered</string>
+    <string name="privacy_clear_sub">Words and phonetic choices Shobdik remembered</string>
     <string name="privacy_clear_confirm">This deletes every learned word and phonetic choice from this phone. It cannot be undone.</string>
     <string name="privacy_cleared">Learned words cleared</string>
     <string name="section_clipboard">Clipboard</string>
@@ -162,7 +162,7 @@
     <string name="set_clip_history_sub">Text you copy, in the keyboard\'s clipboard panel</string>
     <string name="set_clip_keep">Keep for</string>
     <string name="about_free_title">Free forever</string>
-    <string name="about_free_body">TypeNova has no paid version and no ads. It is built in the open under the GPL-3.0 licence.</string>
+    <string name="about_free_body">Shobdik has no paid version and no ads. It is built in the open under the GPL-3.0 licence.</string>
     <string name="about_version">Version</string>
     <string name="about_source">Source code</string>
     <string name="about_issue">Report a problem</string>
@@ -171,7 +171,7 @@
     <string name="about_contribute_sub">Code, layouts, word lists, translations</string>
     <string name="about_license">Licence</string>
     <string name="about_license_sub">GNU GPL v3.0</string>
-    <string name="about_name_note">TypeNova is a working name and may change.</string>
+    <string name="about_name_note">Shobdik (শব্দিক, “of words”) is an independent open-source project and is not affiliated with any other keyboard.</string>
     <string name="custom_local_title">Everything stays on this phone</string>
     <string name="custom_local_body">Your layouts, themes and settings are saved locally. Move them with a backup file you save yourself.</string>
     <string name="custom_keys">Edit keys</string>
@@ -221,10 +221,10 @@
     <string name="backup_export">Save a backup</string>
     <string name="backup_export_sub">Choose where to save the file</string>
     <string name="backup_import">Restore from a backup</string>
-    <string name="backup_import_sub">Pick a TypeNova backup file</string>
+    <string name="backup_import_sub">Pick a Shobdik backup file</string>
     <string name="backup_import_confirm">This replaces your current settings, layouts and themes with the ones in the file.</string>
     <string name="backup_restore">Restore</string>
-    <string name="backup_bad_file">That file is not a TypeNova backup.</string>
+    <string name="backup_bad_file">That file is not a Shobdik backup.</string>
     <string name="backup_profiles_section">Profiles</string>
     <string name="backup_profiles_hint">Save the current setup under a name, then switch back to it in one tap. Learned words are not changed.</string>
     <string name="backup_apply">Use</string>
@@ -237,7 +237,7 @@
     <string name="panel_clipboard_title">Clipboard</string>
     <string name="panel_emoji_title">Emoji</string>
     <string name="panel_cursor_title">Move cursor</string>
-    <string name="clip_off">Clipboard history is off. Turn it on in TypeNova › Privacy.</string>
+    <string name="clip_off">Clipboard history is off. Turn it on in Shobdik › Privacy.</string>
     <string name="clip_empty">Text you copy shows up here. Nothing from password fields is kept.</string>
     <string name="clip_clear">Clear all except pinned</string>
     <string name="cd_pin">Pin</string>
@@ -251,4 +251,20 @@
     <string name="emoji_recent_empty">Emoji you use will appear here.</string>
     <string name="cd_back_to_keys">Back to letters</string>
     <string name="cd_delete">Delete</string>
+    <string name="set_next_word">Next-word suggestions</string>
+    <string name="set_next_word_sub">Suggest the word you usually type next. Learned only on this phone.</string>
+    <string name="set_auto_correct">Auto-correct</string>
+    <string name="set_auto_correct_sub">Fix small English typos when you press space. Backspace right after undoes it.</string>
+    <string name="set_block_offensive">Hide offensive words</string>
+    <string name="set_block_offensive_sub">Never suggest rude or offensive words</string>
+    <string name="section_keys">Keys</string>
+    <string name="set_emoji_key">Emoji key</string>
+    <string name="set_emoji_key_sub">Show an emoji key next to ?123</string>
+    <string name="set_key_hints">Long-press hints</string>
+    <string name="set_key_hints_sub">Show the small character in the corner of each key</string>
+    <string name="set_height_land">Keyboard height (landscape)</string>
+    <string name="set_volume_cursor">Move cursor with volume keys</string>
+    <string name="set_volume_cursor_sub">While the keyboard is open. Off while music or video is playing.</string>
+    <string name="tool_voice">Voice typing</string>
+    <string name="voice_unavailable">No voice typing keyboard is installed</string>
 </resources>

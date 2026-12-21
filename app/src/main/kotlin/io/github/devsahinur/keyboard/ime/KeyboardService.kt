@@ -22,7 +22,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import android.widget.Toast
 import io.github.devsahinur.keyboard.R
+import io.github.devsahinur.keyboard.bangla.AutoCorrect
 import io.github.devsahinur.keyboard.bangla.BanglaText
 import io.github.devsahinur.keyboard.bangla.Phonetic
 import io.github.devsahinur.keyboard.bangla.PhoneticSuggester
@@ -53,7 +55,7 @@ import io.github.devsahinur.keyboard.settings.ThemeStore
 import io.github.devsahinur.keyboard.ui.MainActivity
 
 /**
- * The keyboard itself. Android binds to this service when TypeNova is the chosen keyboard.
+ * The keyboard itself. Android binds to this service when Shobdik is the chosen keyboard.
  *
  * It has no network access (the app declares no INTERNET permission), and in password
  * or "no learning" fields it shows no suggestions and remembers nothing.
@@ -70,6 +72,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     private var phonetic: PhoneticSuggester.Result? = null
 
     private object RawTag
+    private object NextTag
     private class KarTag(val sign: String)
 
     private lateinit var root: FrameLayout
@@ -98,6 +101,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         prefs = Prefs(this)
         layouts = LayoutRepository(this)
         dicts = Dictionaries.get(this)
+        dicts.preload("en", "bn")
         themes = ThemeStore(this)
         clips = ClipboardStore.get(this)
         clipboard = getSystemService(ClipboardManager::class.java)
@@ -269,7 +273,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         keyboardView.theme = theme
         bar.theme = theme
         root.setBackgroundColor(theme.bg)
-        keyboardView.heightScale = prefs.heightPercent / 100f
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        keyboardView.heightScale = (if (landscape) prefs.heightPercentLandscape else prefs.heightPercent) / 100f
         keyboardView.gapScale = prefs.keyGapScale / 100f
         keyboardView.keyRadiusDp = prefs.keyRadius.toFloat()
         keyboardView.longPressMs = prefs.longPressMs.toLong()
@@ -301,6 +306,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
             numberRow = prefs.numberRow,
             banglaDigits = prefs.banglaDigits,
             showGlobe = prefs.showGlobe && enabledLayouts().size > 1 && !passwordField,
+            showEmoji = prefs.showEmojiKey && !passwordField,
+            hints = prefs.keyHints,
             field = field,
         )
         keyboardView.keyboard = KeyboardBuilder.build(l, mode, opt)
@@ -338,6 +345,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     override fun onText(text: String) {
         val ic = currentInputConnection ?: return
         val l = layout ?: return
+        lastCorrection = null
         if (isPhonetic && text.length == 1 && Phonetic.isPhoneticChar(text[0])) {
             composing.append(text)
             updateComposing()
@@ -370,6 +378,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
             }
             KeyType.DELETE -> {
                 ic ?: return
+                if (undoCorrection()) return
                 if (composing.isNotEmpty()) {
                     composing.setLength(composing.length - 1)
                     if (composing.isEmpty()) { ic.setComposingText("", 1); ic.finishComposingText(); phonetic = null; refreshSuggestions() }
@@ -390,6 +399,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
                     afterEdit()
                     return
                 }
+                autoCorrectBeforeCursor()
                 learnWordBeforeCursor()
                 val now = SystemClock.uptimeMillis()
                 val before = ic.getTextBeforeCursor(2, 0)
@@ -407,6 +417,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
             }
             KeyType.ENTER -> {
                 ic ?: return
+                lastCorrection = null
                 if (composing.isNotEmpty()) commitComposing(null) else learnWordBeforeCursor()
                 if (enterAction != EditorInfo.IME_ACTION_NONE && enterAction != EditorInfo.IME_ACTION_UNSPECIFIED) {
                     ic.performEditorAction(enterAction)
@@ -509,7 +520,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         phonetic = r
         ic.setComposingText(r.primary, 1)
         if (suggestionsAllowed && prefs.suggestions) {
-            val list = r.candidates.map { Candidate(it, primary = it == r.primary) } + Candidate(raw, tag = RawTag)
+            val list = r.candidates.filter { it == r.primary || allowWord(it) }.map { Candidate(it, primary = it == r.primary) } + Candidate(raw, tag = RawTag)
             bar.setCandidates(list)
         }
     }
@@ -523,6 +534,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         if (canLearn && raw.isNotEmpty()) {
             if (choice != null && choice != raw) dicts.rememberChoice(raw, choice)
             if (choice != raw) dicts.learnWord("bn", text)
+            learnNextBeforeCursor()
         }
         composing.clear()
         phonetic = null
@@ -564,6 +576,68 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         val l = layout ?: return
         val w = wordBeforeCursor()
         if (w.length >= 2 && w.none { it.isDigit() }) dicts.learnWord(l.language, w)
+        learnNextBeforeCursor()
+    }
+
+    /**
+     * The word before the cursor and the one before it, when only spaces separate them
+     * (a full stop or comma starts afresh). The second is "" right after a space.
+     */
+    private fun lastTwoWords(): Pair<String, String> {
+        val t = currentInputConnection?.getTextBeforeCursor(80, 0)?.toString() ?: return "" to ""
+        var i = t.length
+        while (i > 0 && BanglaText.isWordChar(t[i - 1])) i--
+        val cur = t.substring(i)
+        var j = i
+        while (j > 0 && t[j - 1] == ' ') j--
+        if (j == i && cur.isNotEmpty()) return "" to cur
+        if (i - j > 1 && cur.isEmpty()) return "" to "" // more than one space: a new thought
+        var k = j
+        while (k > 0 && BanglaText.isWordChar(t[k - 1])) k--
+        return t.substring(k, j) to cur
+    }
+
+    /** Learns "this word follows that one" for next-word suggestions. */
+    private fun learnNextBeforeCursor() {
+        if (!canLearn || !suggestionsAllowed || !prefs.nextWord) return
+        val l = layout ?: return
+        val (prev, cur) = lastTwoWords()
+        if (prev.isEmpty() || cur.length < 1 || cur.any { it.isDigit() } || prev.any { it.isDigit() }) return
+        if (l.engine == Engine.PHONETIC && cur.all { it.code < 128 }) return
+        dicts.learnNext(l.language, prev, cur)
+    }
+
+    private fun allowWord(w: String) = !prefs.blockOffensive || !dicts.isBlocked(w)
+
+    // ---- English auto-correct ----
+
+    private class Correction(val typed: String, val fixed: String)
+    private var lastCorrection: Correction? = null
+
+    private fun autoCorrectBeforeCursor() {
+        lastCorrection = null
+        val l = layout ?: return
+        if (!prefs.autoCorrect || !suggestionsAllowed || l.language != "en" || mode != KeyboardMode.ALPHA) return
+        val ic = currentInputConnection ?: return
+        val w = wordBeforeCursor()
+        val fixed = AutoCorrect.correct(w, dicts.words("en"), allow = ::allowWord) ?: return
+        ic.deleteSurroundingText(w.length, 0)
+        ic.commitText(fixed, 1)
+        lastCorrection = Correction(w, fixed)
+    }
+
+    /** Backspace right after an auto-correction puts back what was typed. */
+    private fun undoCorrection(): Boolean {
+        val c = lastCorrection ?: return false
+        lastCorrection = null
+        val ic = currentInputConnection ?: return false
+        val tail = c.fixed + " "
+        if (ic.getTextBeforeCursor(tail.length, 0)?.toString() != tail) return false
+        ic.deleteSurroundingText(tail.length, 0)
+        ic.commitText(c.typed, 1)
+        if (canLearn) dicts.learnWord("en", c.typed)
+        afterEdit()
+        return true
     }
 
     private fun refreshSuggestions() {
@@ -580,10 +654,20 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
             }
         }
         val word = wordBeforeCursor()
-        if (word.isEmpty() || l.engine == Engine.PHONETIC && word.all { it.code < 128 }) { bar.setCandidates(emptyList()); return }
+        if (word.isEmpty()) {
+            // Right after a word and a space: what usually comes next.
+            val (prev, _) = lastTwoWords()
+            val next = if (prefs.nextWord && canLearn && prev.isNotEmpty()) dicts.nextFor(l.language, prev).filter(::allowWord) else emptyList()
+            bar.setCandidates(next.map { Candidate(it, tag = NextTag) })
+            return
+        }
+        if (l.engine == Engine.PHONETIC && word.all { it.code < 128 }) { bar.setCandidates(emptyList()); return }
         val english = l.language == "en"
-        var list = dicts.words(l.language).complete(word, limit = 3, ignoreCase = english)
+        var list = dicts.words(l.language).complete(word, limit = 3, ignoreCase = english, allow = ::allowWord)
         if (english && word.first().isUpperCase()) list = list.map { it.replaceFirstChar(Char::uppercaseChar) }
+        if (english) AutoCorrect.alternative(word, dicts.words("en"), ::allowWord)?.let { alt ->
+            if (alt !in list) list = (listOf(alt) + list).take(3)
+        }
         // Gboard-style: the best guess in the middle.
         val ordered = when (list.size) {
             3 -> listOf(list[1], list[0], list[2])
@@ -604,10 +688,11 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
                 commitComposing(if (tag === RawTag) composing.toString() else c.text)
             }
             else -> {
-                val word = wordBeforeCursor()
+                val word = if (tag === NextTag) "" else wordBeforeCursor()
                 if (word.isNotEmpty()) ic.deleteSurroundingText(word.length, 0)
                 ic.commitText(c.text, 1)
                 if (canLearn) dicts.learnWord(layout?.language ?: "en", c.text)
+                learnNextBeforeCursor()
             }
         }
         if (prefs.autoSpaceAfterPick) ic.commitText(" ", 1)
@@ -644,9 +729,48 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
                 getString(R.string.panel_cursor_title),
             )
             "back" -> closePanel()
+            "voice" -> startVoiceTyping()
             else -> openApp(item)
         }
     }
+
+    /** Hands over to the phone's voice typing keyboard (for example Google voice typing), if one is on. */
+    private fun startVoiceTyping() {
+        finishComposing()
+        val imm = getSystemService(InputMethodManager::class.java)
+        val others = imm.enabledInputMethodList.filter { it.packageName != packageName }
+        for (imi in others) {
+            for (i in 0 until imi.subtypeCount) {
+                val st = imi.getSubtypeAt(i)
+                if (st.mode == "voice") { switchTo(imm, imi.id, st); return }
+            }
+        }
+        others.firstOrNull { it.id.contains("voice", ignoreCase = true) }?.let { switchTo(imm, it.id, null); return }
+        Toast.makeText(this, R.string.voice_unavailable, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun switchTo(imm: InputMethodManager, id: String, subtype: android.view.inputmethod.InputMethodSubtype?) {
+        if (Build.VERSION.SDK_INT >= 28) switchInputMethod(id, subtype)
+        else window.window?.attributes?.token?.let { @Suppress("DEPRECATION") imm.setInputMethodAndSubtype(it, id, subtype) }
+    }
+
+    // ---- volume keys move the cursor (optional) ----
+
+    private fun volumeCursorKey(keyCode: Int): Boolean =
+        (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) &&
+            prefs.volumeCursor && isInputViewShown && !audio.isMusicActive
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (volumeCursorKey(keyCode)) {
+            finishComposing()
+            onCursorMove(if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) -1 else 1)
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
+        if (volumeCursorKey(keyCode)) true else super.onKeyUp(keyCode, event)
 
     private fun showPanel(view: View, title: String) {
         closePanel()

@@ -6,7 +6,7 @@
  "engine": "direct",
  "autoVowel": true,
  "shiftIsPage": true,
- "note": "Probhat layout (as in xkb 'bd probhat'); [ and ] keys moved to the row ends, ৃ ঁ ৎ on long-press of ্.",
+ "note": "Probhat layout (as in xkb 'bd probhat') fitted to phone rows the way most Bangla phone keyboards do: ো at the end of the top row, ৃ and ্ (shift ঁ) next to ম, ৎ on long-press of ্.",
  "rows": [
   [
    {
@@ -62,6 +62,11 @@
    {
     "c": "ে",
     "s": "ৈ",
+    "ps": []
+   },
+   {
+    "c": "ো",
+    "s": "ৌ",
     "ps": []
    }
   ],
@@ -129,11 +134,6 @@
      "ঁ"
     ],
     "ps": []
-   },
-   {
-    "c": "ো",
-    "s": "ৌ",
-    "ps": []
    }
   ],
   [
@@ -184,21 +184,27 @@
     ]
    },
    {
-    "c": "্",
-    "s": "্",
+    "c": "ৃ",
+    "s": "ৃ",
     "p": [
-     "ৃ",
-     "ঁ",
+     "ঋ"
+    ],
+    "ps": [
+     "ঋ"
+    ]
+   },
+   {
+    "c": "্",
+    "s": "ঁ",
+    "p": [
      "ৎ",
+     "ঁ",
      "‌",
      "‍"
     ],
     "ps": [
-     "ৃ",
      "ঁ",
-     "ৎ",
-     "‌",
-     "‍"
+     "ৎ"
     ]
    },
    {

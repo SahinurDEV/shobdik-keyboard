@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TypeNova</string>
+    <string name="app_name">শব্দিক কিবোর্ড</string>
     <string name="subtype_bangla">বাংলা</string>
     <string name="subtype_english">ইংরেজি</string>
     <string name="private_mode_bar">প্রাইভেট ফিল্ড · কিছুই সেভ হবে না</string>
@@ -38,13 +38,13 @@
     <string name="promise_free">সম্পূর্ণ ফ্রি আর ওপেন সোর্স। কোনো বিজ্ঞাপন, সাবস্ক্রিপশন বা অ্যাকাউন্ট নেই।</string>
     <string name="promise_layouts">অভ্র ফোনেটিক, জাতীয়, প্রভাত, সহজ আর ইংরেজি। বদলাতে স্পেসবার সোয়াইপ করুন।</string>
     <string name="promise_custom">কী, রং, মাপ, টুলবার নিজের মতো বদলান। সব কিছু শুধু আপনার ফোনেই সেভ থাকে।</string>
-    <string name="onb_enable_title">TypeNova চালু করুন</string>
-    <string name="onb_enable_body">Android-এ কিবোর্ডের একটা তালিকা থাকে। বাটনে চাপুন, তালিকায় TypeNova খুঁজে চালু করুন, তারপর এখানে ফিরে আসুন।</string>
+    <string name="onb_enable_title">শব্দিক চালু করুন</string>
+    <string name="onb_enable_body">Android-এ কিবোর্ডের একটা তালিকা থাকে। বাটনে চাপুন, তালিকায় শব্দিক খুঁজে চালু করুন, তারপর এখানে ফিরে আসুন।</string>
     <string name="onb_warning_title">Android যে সতর্কবার্তা দেখাবে, সেটা নিয়ে</string>
-    <string name="onb_warning_body">যেকোনো কিবোর্ড চালু করলেই Android একই বার্তা দেখায়: কিবোর্ডটি আপনার লেখা সংগ্রহ করতে পারে। সব কিবোর্ড অ্যাপের ক্ষেত্রেই কথাটা সত্যি, তাই Android সবসময় জিজ্ঞেস করে। TypeNova-র ইন্টারনেট পারমিশন নেই, পাসওয়ার্ড ফিল্ড থেকে কিছুই রাখে না, আর এর কোড সবার দেখার জন্য খোলা।</string>
+    <string name="onb_warning_body">যেকোনো কিবোর্ড চালু করলেই Android একই বার্তা দেখায়: কিবোর্ডটি আপনার লেখা সংগ্রহ করতে পারে। সব কিবোর্ড অ্যাপের ক্ষেত্রেই কথাটা সত্যি, তাই Android সবসময় জিজ্ঞেস করে। শব্দিক-এর ইন্টারনেট পারমিশন নেই, পাসওয়ার্ড ফিল্ড থেকে কিছুই রাখে না, আর এর কোড সবার দেখার জন্য খোলা।</string>
     <string name="onb_enable_button">কিবোর্ডের তালিকা খুলুন</string>
-    <string name="onb_select_title">TypeNova বেছে নিন</string>
-    <string name="onb_select_body">এবার যে কিবোর্ড ব্যবহার করবেন সেটা হিসেবে TypeNova বেছে নিন। Android তার কিবোর্ড বাছাইয়ের তালিকা দেখাবে।</string>
+    <string name="onb_select_title">শব্দিক বেছে নিন</string>
+    <string name="onb_select_body">এবার যে কিবোর্ড ব্যবহার করবেন সেটা হিসেবে শব্দিক বেছে নিন। Android তার কিবোর্ড বাছাইয়ের তালিকা দেখাবে।</string>
     <string name="onb_select_button">কিবোর্ড বাছুন</string>
     <string name="onb_layouts_title">লেআউট বেছে নিন</string>
     <string name="onb_layouts_body">সর্বোচ্চ তিনটি চালু করুন। এগুলোর মধ্যে বদলাতে স্পেসবার বাঁয়ে বা ডানে সোয়াইপ করুন। পরে যখন খুশি বদলাতে পারবেন।</string>
@@ -52,10 +52,10 @@
     <string name="onb_done_body">নিচে লিখে দেখুন। আরও অক্ষর পেতে কী চেপে ধরে রাখুন, লেআউট বদলাতে স্পেসবার সোয়াইপ করুন।</string>
     <string name="onb_finish">শেষ</string>
     <string name="home_setup_title">সেটআপ শেষ করুন</string>
-    <string name="home_setup_enable">Android সেটিংসে TypeNova এখনও চালু হয়নি।</string>
-    <string name="home_setup_select">TypeNova চালু আছে, কিন্তু এখন এটা ব্যবহার হচ্ছে না।</string>
+    <string name="home_setup_enable">Android সেটিংসে শব্দিক এখনও চালু হয়নি।</string>
+    <string name="home_setup_select">শব্দিক চালু আছে, কিন্তু এখন এটা ব্যবহার হচ্ছে না।</string>
     <string name="home_setup_button">সেটআপ করুন</string>
-    <string name="home_ready">TypeNova আপনার কিবোর্ড হিসেবে চালু</string>
+    <string name="home_ready">শব্দিক আপনার কিবোর্ড হিসেবে চালু</string>
     <string name="home_layouts_on">চালু লেআউট</string>
     <string name="home_change">বদলান</string>
     <string name="home_settings">সেটিংস</string>
@@ -145,16 +145,16 @@
     <string name="set_globe_long">গ্লোব কী ধরে রাখা</string>
     <string name="set_globe_long_sub">Android-এর কিবোর্ড বাছাইয়ের তালিকা খোলে</string>
     <string name="privacy_card_title">আপনার লেখা আপনার ফোনেই থাকে</string>
-    <string name="privacy_card_body">TypeNova Android-এর কাছে কোনো ইন্টারনেট পারমিশনই চায় না। আপনার লেখা কোথাও পাঠানো সম্ভব নয়।</string>
+    <string name="privacy_card_body">শব্দিক Android-এর কাছে কোনো ইন্টারনেট পারমিশনই চায় না। আপনার লেখা কোথাও পাঠানো সম্ভব নয়।</string>
     <string name="section_what_stays">যেভাবে কাজ করে</string>
     <string name="privacy_point_1">পাসওয়ার্ড ফিল্ডে: কোনো সাজেশন, শেখা বা সেভ নেই। ওখানে বাংলা লেআউট ইংরেজিতে চলে যায়।</string>
-    <string name="privacy_point_2">অ্যাপ কোনো ফিল্ডকে প্রাইভেট (ইনকগনিটো) চিহ্নিত করতে পারে। TypeNova সেটাকে পাসওয়ার্ড ফিল্ডের মতোই ধরে।</string>
+    <string name="privacy_point_2">অ্যাপ কোনো ফিল্ডকে প্রাইভেট (ইনকগনিটো) চিহ্নিত করতে পারে। শব্দিক সেটাকে পাসওয়ার্ড ফিল্ডের মতোই ধরে।</string>
     <string name="privacy_point_3">শেখা শব্দ এমন একটা ফাইলে থাকে যা শুধু এই অ্যাপ পড়তে পারে। নিচ থেকে যখন খুশি মুছতে পারবেন।</string>
     <string name="privacy_point_4">ক্লিপবোর্ড হিস্টোরি ফোনেই থাকে, পাসওয়ার্ড বাদ দেয়, আর আপনার ঠিক করা সময় পরে নিজে থেকে মুছে যায়।</string>
     <string name="privacy_point_5">এই অ্যাপের জন্য Android ব্যাকআপ বন্ধ; আপনার ডেটা শুধু আপনার নিজের সেভ করা ব্যাকআপ ফাইলে যায়।</string>
     <string name="section_learning">শেখা</string>
     <string name="privacy_clear">শেখা শব্দ মুছুন</string>
-    <string name="privacy_clear_sub">TypeNova যে শব্দ আর ফোনেটিক বাছাই মনে রেখেছে</string>
+    <string name="privacy_clear_sub">শব্দিক যে শব্দ আর ফোনেটিক বাছাই মনে রেখেছে</string>
     <string name="privacy_clear_confirm">এতে এই ফোন থেকে সব শেখা শব্দ আর ফোনেটিক বাছাই মুছে যাবে। আর ফেরত আনা যাবে না।</string>
     <string name="privacy_cleared">শেখা শব্দ মুছে ফেলা হয়েছে</string>
     <string name="section_clipboard">ক্লিপবোর্ড</string>
@@ -162,7 +162,7 @@
     <string name="set_clip_history_sub">যা কপি করেন, কিবোর্ডের ক্লিপবোর্ড প্যানেলে</string>
     <string name="set_clip_keep">কতক্ষণ রাখবে</string>
     <string name="about_free_title">সবসময় ফ্রি</string>
-    <string name="about_free_body">TypeNova-র কোনো পেইড ভার্সন বা বিজ্ঞাপন নেই। এটা GPL-3.0 লাইসেন্সে খোলাখুলি বানানো হচ্ছে।</string>
+    <string name="about_free_body">শব্দিক-এর কোনো পেইড ভার্সন বা বিজ্ঞাপন নেই। এটা GPL-3.0 লাইসেন্সে খোলাখুলি বানানো হচ্ছে।</string>
     <string name="about_version">ভার্সন</string>
     <string name="about_source">সোর্স কোড</string>
     <string name="about_issue">সমস্যা জানান</string>
@@ -171,7 +171,7 @@
     <string name="about_contribute_sub">কোড, লেআউট, শব্দতালিকা, অনুবাদ</string>
     <string name="about_license">লাইসেন্স</string>
     <string name="about_license_sub">GNU GPL v3.0</string>
-    <string name="about_name_note">TypeNova একটি সাময়িক নাম, পরে বদলাতে পারে।</string>
+    <string name="about_name_note">শব্দিক একটি স্বাধীন ওপেন সোর্স প্রজেক্ট, অন্য কোনো কিবোর্ডের সাথে এর সম্পর্ক নেই।</string>
     <string name="custom_local_title">সবকিছু এই ফোনেই থাকে</string>
     <string name="custom_local_body">আপনার লেআউট, থিম আর সেটিংস ফোনেই সেভ থাকে। অন্য ফোনে নিতে নিজের সেভ করা ব্যাকআপ ফাইল ব্যবহার করুন।</string>
     <string name="custom_keys">কী এডিট করুন</string>
@@ -221,10 +221,10 @@
     <string name="backup_export">ব্যাকআপ সেভ করুন</string>
     <string name="backup_export_sub">ফাইলটা কোথায় রাখবেন বেছে নিন</string>
     <string name="backup_import">ব্যাকআপ থেকে ফেরত আনুন</string>
-    <string name="backup_import_sub">একটা TypeNova ব্যাকআপ ফাইল বাছুন</string>
+    <string name="backup_import_sub">একটা শব্দিক ব্যাকআপ ফাইল বাছুন</string>
     <string name="backup_import_confirm">এতে বর্তমান সেটিংস, লেআউট আর থিম ফাইলের গুলো দিয়ে বদলে যাবে।</string>
     <string name="backup_restore">ফেরত আনুন</string>
-    <string name="backup_bad_file">ফাইলটা TypeNova-র ব্যাকআপ নয়।</string>
+    <string name="backup_bad_file">ফাইলটা শব্দিক-এর ব্যাকআপ নয়।</string>
     <string name="backup_profiles_section">প্রোফাইল</string>
     <string name="backup_profiles_hint">বর্তমান সেটআপ একটা নামে সেভ করুন, পরে এক চাপে ফিরে যান। শেখা শব্দ বদলায় না।</string>
     <string name="backup_apply">চালু করুন</string>
@@ -237,7 +237,7 @@
     <string name="panel_clipboard_title">ক্লিপবোর্ড</string>
     <string name="panel_emoji_title">ইমোজি</string>
     <string name="panel_cursor_title">কার্সর সরান</string>
-    <string name="clip_off">ক্লিপবোর্ড হিস্টোরি বন্ধ। TypeNova › প্রাইভেসি থেকে চালু করুন।</string>
+    <string name="clip_off">ক্লিপবোর্ড হিস্টোরি বন্ধ। শব্দিক › প্রাইভেসি থেকে চালু করুন।</string>
     <string name="clip_empty">যা কপি করবেন তা এখানে দেখাবে। পাসওয়ার্ড ফিল্ডের কিছুই রাখা হয় না।</string>
     <string name="clip_clear">পিন করা ছাড়া সব মুছুন</string>
     <string name="cd_pin">পিন করুন</string>
@@ -251,4 +251,20 @@
     <string name="emoji_recent_empty">যে ইমোজি ব্যবহার করবেন তা এখানে দেখাবে।</string>
     <string name="cd_back_to_keys">অক্ষরে ফিরে যান</string>
     <string name="cd_delete">মুছুন</string>
+    <string name="set_next_word">পরের শব্দের পরামর্শ</string>
+    <string name="set_next_word_sub">আপনি সাধারণত এরপর যে শব্দ লেখেন তা দেখাবে। শুধু এই ফোনেই শেখে।</string>
+    <string name="set_auto_correct">অটো-সংশোধন</string>
+    <string name="set_auto_correct_sub">স্পেস চাপলে ছোটখাটো ইংরেজি বানান ভুল ঠিক করবে। ঠিক পরেই ব্যাকস্পেস চাপলে আগের মতো হবে।</string>
+    <string name="set_block_offensive">আপত্তিজনক শব্দ লুকান</string>
+    <string name="set_block_offensive_sub">অশোভন বা আপত্তিজনক শব্দ কখনো পরামর্শে আসবে না</string>
+    <string name="section_keys">কী</string>
+    <string name="set_emoji_key">ইমোজি বাটন</string>
+    <string name="set_emoji_key_sub">\?১২৩ এর পাশে ইমোজি বাটন দেখাবে</string>
+    <string name="set_key_hints">লং-প্রেস হিন্ট</string>
+    <string name="set_key_hints_sub">প্রতিটি কী-এর কোণে ছোট অক্ষর দেখাবে</string>
+    <string name="set_height_land">কিবোর্ডের উচ্চতা (ল্যান্ডস্কেপ)</string>
+    <string name="set_volume_cursor">ভলিউম বাটনে কার্সর সরানো</string>
+    <string name="set_volume_cursor_sub">কিবোর্ড খোলা থাকলে। গান বা ভিডিও চলার সময় বন্ধ থাকবে।</string>
+    <string name="tool_voice">ভয়েস টাইপিং</string>
+    <string name="voice_unavailable">কোনো ভয়েস টাইপিং কিবোর্ড ইনস্টল করা নেই</string>
 </resources>

@@ -21,6 +21,9 @@ data class BuildOptions(
     val numberRow: Boolean = false,
     val banglaDigits: Boolean = true,
     val showGlobe: Boolean = true,
+    val showEmoji: Boolean = true,
+    /** Draw the long-press character in the key's corner. */
+    val hints: Boolean = true,
     val field: FieldKind = FieldKind.TEXT,
 )
 
@@ -34,17 +37,28 @@ object KeyboardBuilder {
         val bnDigits = layout.isBangla && opt.banglaDigits
         val rows: List<List<KeyDef>> = when (mode) {
             KeyboardMode.ALPHA -> alphaRows(layout, opt, bnDigits)
-            KeyboardMode.SYMBOLS -> symbolRows(layout, bnDigits) + listOf(bottomRow(layout, mode, opt))
-            KeyboardMode.SYMBOLS_MORE -> symbolMoreRows() + listOf(bottomRow(layout, mode, opt))
+            KeyboardMode.SYMBOLS -> withHints(symbolRows(layout, bnDigits), opt) + listOf(bottomRow(layout, mode, opt))
+            KeyboardMode.SYMBOLS_MORE -> withHints(symbolMoreRows(), opt) + listOf(bottomRow(layout, mode, opt))
             KeyboardMode.NUMPAD -> numpadRows(opt.field == FieldKind.PHONE)
         }
         return Keyboard(layout, mode, rows.mapIndexed { i, row -> row.map { Key(it, i) } })
     }
 
+    /** Symbol pages: the first long-press choice in the corner. */
+    private fun withHints(rows: List<List<KeyDef>>, opt: BuildOptions): List<List<KeyDef>> =
+        if (!opt.hints) rows
+        else rows.map { row -> row.map { k -> if (k.type == KeyType.CHAR && k.hint == null && k.popup.isNotEmpty()) k.copy(hint = k.popup.first()) else k } }
+
     private fun digit(d: Int, bangla: Boolean): String =
         if (bangla) BanglaText.toBanglaDigits(d.toString()) else d.toString()
 
     private val digitOrder = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 0)
+
+    /** Symbols on long-press of the Latin letters, as on most phone keyboards (Ridmik-style rows). */
+    private val latinSymbols = mapOf(
+        "a" to "@", "s" to "#", "d" to "&", "f" to "*", "g" to "-", "h" to "!", "j" to "?", "k" to "(", "l" to ")",
+        "z" to "\"", "x" to "%", "c" to "+", "v" to "=", "b" to "'", "n" to ":", "m" to "/",
+    )
 
     private fun alphaRows(layout: LayoutDef, opt: BuildOptions, bnDigits: Boolean): List<List<KeyDef>> {
         val out = mutableListOf<List<KeyDef>>()
@@ -54,23 +68,37 @@ object KeyboardBuilder {
                 val other = digit(d, !bnDigits)
                 KeyDef(code = primary, shiftCode = primary, popup = if (layout.isBangla) listOf(other) else emptyList())
             }
-            out += layout.rows
-        } else {
-            // Without a number row, the top letter row carries the digits on long-press.
-            layout.rows.forEachIndexed { r, row ->
-                if (r == 0) {
-                    var i = 0
-                    out += row.map { k ->
-                        if (k.type != KeyType.CHAR || i >= 10) return@map k
-                        val d = digit(digitOrder[i++], bnDigits)
-                        if (k.hint != null) k
-                        else k.copy(
-                            hint = d,
-                            popup = listOf(d) + k.popup,
-                            shiftPopup = listOf(d) + (k.shiftPopup ?: if (layout.shiftIsPage) emptyList() else k.popup.map { it.uppercase() }),
+        }
+        layout.rows.forEachIndexed { r, row ->
+            var i = 0
+            out += row.map { k ->
+                if (k.type != KeyType.CHAR) return@map k
+                var key = k
+                // Without a number row, the top letter row carries the digits on long-press.
+                if (r == 0 && !opt.numberRow && i < 10) {
+                    val d = digit(digitOrder[i++], bnDigits)
+                    key = key.copy(
+                        hint = key.hint ?: d,
+                        popup = listOf(d) + key.popup,
+                        shiftPopup = listOf(d) + (key.shiftPopup ?: if (layout.shiftIsPage) emptyList() else key.popup.map { it.uppercase() }),
+                    )
+                }
+                if (!layout.shiftIsPage && r > 0) {
+                    latinSymbols[key.code]?.let { sym ->
+                        if (sym !in key.popup) key = key.copy(
+                            hint = key.hint ?: sym,
+                            popup = listOf(sym) + key.popup,
+                            shiftPopup = listOf(sym) + (key.shiftPopup ?: key.popup.map { it.uppercase() }),
                         )
                     }
-                } else out += row
+                }
+                // Bangla fixed layouts: the corner shows what shift types, like the printed keycaps.
+                if (layout.shiftIsPage) {
+                    val sc = key.shiftCode
+                    if (sc != null && sc != key.code && k.hint == null) key = key.copy(hint = sc)
+                }
+                if (!opt.hints) key = key.copy(hint = null)
+                key
             }
         }
         out += bottomRow(layout, KeyboardMode.ALPHA, opt)
@@ -98,10 +126,13 @@ object KeyboardBuilder {
         }
 
         val row = mutableListOf(modeKey)
-        val showGlobe = opt.showGlobe && mode == KeyboardMode.ALPHA
+        val alpha = mode == KeyboardMode.ALPHA
+        val showEmoji = opt.showEmoji && alpha && opt.field == FieldKind.TEXT
+        val showGlobe = opt.showGlobe && alpha
+        if (showEmoji) row += KeyDef(KeyType.EMOJI)
         if (showGlobe) row += KeyDef(KeyType.GLOBE)
         row += left
-        row += KeyDef(KeyType.SPACE, width = if (showGlobe) 4f else 5f)
+        row += KeyDef(KeyType.SPACE, width = 5f - (if (showEmoji) 1 else 0) - (if (showGlobe) 1 else 0))
         row += right
         row += KeyDef(KeyType.ENTER, width = 1.5f)
         return row

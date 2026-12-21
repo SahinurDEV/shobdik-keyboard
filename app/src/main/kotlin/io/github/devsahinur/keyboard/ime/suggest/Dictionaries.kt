@@ -8,9 +8,9 @@ import java.util.concurrent.Executors
 /**
  * Word lists for suggestions, and what the keyboard learns from you.
  *
- * Everything learned lives in two plain files in the app's private storage:
- * `user_words_<lang>.tsv` (word, times used) and `phonetic_choices.tsv`
- * (what you typed, what you picked). Nothing is sent anywhere. Backup and
+ * Everything learned lives in plain files in the app's private storage:
+ * `user_words_<lang>.tsv` (word, times used), `next_words_<lang>.tsv` (word, the word
+ * that followed it, times) and `phonetic_choices.tsv` (what you typed, what you picked). Nothing is sent anywhere. Backup and
  * "clear learned words" in the app read and delete exactly these files.
  */
 class Dictionaries private constructor(private val context: Context) {
@@ -20,8 +20,33 @@ class Dictionaries private constructor(private val context: Context) {
     private val io = Executors.newSingleThreadExecutor()
     @Volatile private var dirty = false
 
-    init { loadChoices() }
+    /** word -> (next word -> times), learned from what the user typed. */
+    private val nextWords = HashMap<String, HashMap<String, HashMap<String, Int>>>()
 
+    private val blocked: Set<String>
+    private val blockedPrefixes: List<String>
+
+    init {
+        loadChoices()
+        val lines = runCatching {
+            context.assets.open("dict/blocked.txt").bufferedReader().use { WordList.parse(it.readText()) }
+        }.getOrDefault(emptyList())
+        blocked = lines.filter { !it.endsWith("*") }.map { it.lowercase() }.toHashSet()
+        blockedPrefixes = lines.filter { it.endsWith("*") }.map { it.dropLast(1).lowercase() }
+    }
+
+    /** True for words that "Hide offensive words" keeps out of suggestions. */
+    fun isBlocked(word: String): Boolean {
+        val w = word.lowercase()
+        return w in blocked || blockedPrefixes.any { w.startsWith(it) }
+    }
+
+    /** Loads the word lists in the background so the first key press does not wait for them. */
+    fun preload(vararg langs: String) {
+        io.execute { langs.forEach { words(it); nextMap(it) } }
+    }
+
+    @Synchronized
     fun words(lang: String): WordList = lists.getOrPut(lang) {
         val builtIn = runCatching {
             context.assets.open("dict/$lang.txt").bufferedReader().use { WordList.parse(it.readText()) }
@@ -33,6 +58,36 @@ class Dictionaries private constructor(private val context: Context) {
         if (word.length < 2 || word.length > 40) return
         words(lang).learn(word)
         dirty = true
+    }
+
+    @Synchronized
+    private fun nextMap(lang: String): HashMap<String, HashMap<String, Int>> = nextWords.getOrPut(lang) {
+        val m = HashMap<String, HashMap<String, Int>>()
+        val f = nextFile(lang)
+        if (f.exists()) runCatching {
+            f.forEachLine { line ->
+                val p = line.split('\t')
+                if (p.size == 3) m.getOrPut(p[0]) { HashMap() }[p[1]] = p[2].toIntOrNull() ?: 1
+            }
+        }
+        m
+    }
+
+    /** Remembers that [next] followed [prev]. */
+    fun learnNext(lang: String, prev: String, next: String) {
+        if (prev.isEmpty() || next.isEmpty() || prev.length > 40 || next.length > 40) return
+        val key = if (lang == "en") prev.lowercase() else prev
+        val m = nextMap(lang).getOrPut(key) { HashMap() }
+        m[next] = (m[next] ?: 0) + 1
+        // Keep each word's list short: drop the least used.
+        if (m.size > 12) m.minByOrNull { it.value }?.let { m.remove(it.key) }
+        dirty = true
+    }
+
+    /** Words the user has typed after [prev], most used first. */
+    fun nextFor(lang: String, prev: String, limit: Int = 3): List<String> {
+        val key = if (lang == "en") prev.lowercase() else prev
+        return nextMap(lang)[key]?.entries?.sortedByDescending { it.value }?.take(limit)?.map { it.key }.orEmpty()
     }
 
     fun rememberChoice(raw: String, chosen: String) {
@@ -47,9 +102,11 @@ class Dictionaries private constructor(private val context: Context) {
         dirty = false
         val snapshot = lists.mapValues { it.value.userWords() }
         val choiceSnapshot = HashMap(choices)
+        val nextSnapshot = nextWords.mapValues { (_, m) -> nextLines(m) }
         io.execute {
             snapshot.forEach { (lang, words) -> writeTsv(userFile(lang), words.mapValues { it.value.toString() }) }
             writeTsv(choicesFile(), choiceSnapshot)
+            nextSnapshot.forEach { (lang, text) -> writeText(nextFile(lang), text) }
         }
     }
 
@@ -57,21 +114,27 @@ class Dictionaries private constructor(private val context: Context) {
     fun saveBlocking() {
         lists.forEach { (lang, list) -> writeTsv(userFile(lang), list.userWords().mapValues { it.value.toString() }) }
         writeTsv(choicesFile(), HashMap(choices))
+        nextWords.forEach { (lang, m) -> writeText(nextFile(lang), nextLines(m)) }
         dirty = false
     }
+
+    private fun nextLines(m: Map<String, Map<String, Int>>): String =
+        m.entries.joinToString("\n") { (a, nexts) -> nexts.entries.joinToString("\n") { "$a\t${it.key}\t${it.value}" } }
 
     /** Forget everything learned. Built-in word lists stay. */
     fun clearLearned() {
         lists.values.forEach { it.setUserWords(emptyMap()) }
         choices.clear()
+        nextWords.clear()
         io.execute {
-            context.filesDir.listFiles { f -> f.name.startsWith("user_words_") }?.forEach { it.delete() }
+            context.filesDir.listFiles { f -> f.name.startsWith("user_words_") || f.name.startsWith("next_words_") }?.forEach { it.delete() }
             choicesFile().delete()
         }
     }
 
     fun reload() {
         lists.clear()
+        nextWords.clear()
         choices.clear()
         loadChoices()
     }
@@ -80,6 +143,7 @@ class Dictionaries private constructor(private val context: Context) {
 
     private fun userFile(lang: String) = File(context.filesDir, "user_words_$lang.tsv")
     private fun choicesFile() = File(context.filesDir, "phonetic_choices.tsv")
+    private fun nextFile(lang: String) = File(context.filesDir, "next_words_$lang.tsv")
 
     companion object {
         @Volatile private var instance: Dictionaries? = null
@@ -96,9 +160,12 @@ class Dictionaries private constructor(private val context: Context) {
             }.getOrDefault(emptyMap())
         }
 
-        fun writeTsv(f: File, map: Map<String, String>) {
+        fun writeTsv(f: File, map: Map<String, String>) =
+            writeText(f, map.entries.joinToString("\n") { "${it.key}\t${it.value}" })
+
+        fun writeText(f: File, text: String) {
             val tmp = File(f.parentFile, f.name + ".tmp")
-            tmp.writeText(map.entries.joinToString("\n") { "${it.key}\t${it.value}" })
+            tmp.writeText(text)
             tmp.renameTo(f)
         }
     }

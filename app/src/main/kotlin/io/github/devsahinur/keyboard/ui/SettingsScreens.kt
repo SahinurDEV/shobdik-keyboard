@@ -31,6 +31,9 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
         val suggestions = rememberPref(prefs::suggestions)
         SwitchRow(stringResource(R.string.set_suggestions), suggestions, stringResource(R.string.set_suggestions_sub))
         SwitchRow(stringResource(R.string.set_phonetic_dict), rememberPref(prefs::phoneticDictionary), stringResource(R.string.set_phonetic_dict_sub), enabled = suggestions.value)
+        SwitchRow(stringResource(R.string.set_next_word), rememberPref(prefs::nextWord), stringResource(R.string.set_next_word_sub), enabled = suggestions.value)
+        SwitchRow(stringResource(R.string.set_auto_correct), rememberPref(prefs::autoCorrect), stringResource(R.string.set_auto_correct_sub))
+        SwitchRow(stringResource(R.string.set_block_offensive), rememberPref(prefs::blockOffensive), stringResource(R.string.set_block_offensive_sub), enabled = suggestions.value)
         SwitchRow(stringResource(R.string.set_auto_space), rememberPref(prefs::autoSpaceAfterPick), stringResource(R.string.set_auto_space_sub))
         SwitchRow(stringResource(R.string.set_learn), rememberPref(prefs::learnWords), stringResource(R.string.set_learn_sub))
         SectionHeader(stringResource(R.string.section_writing))
@@ -39,6 +42,9 @@ fun TypingScreen(prefs: Prefs, onBack: () -> Unit) {
         SectionHeader(stringResource(R.string.section_numbers))
         SwitchRow(stringResource(R.string.set_number_row), rememberPref(prefs::numberRow), stringResource(R.string.set_number_row_sub))
         SwitchRow(stringResource(R.string.set_bangla_digits), rememberPref(prefs::banglaDigits), stringResource(R.string.set_bangla_digits_sub))
+        SectionHeader(stringResource(R.string.section_keys))
+        SwitchRow(stringResource(R.string.set_emoji_key), rememberPref(prefs::showEmojiKey), stringResource(R.string.set_emoji_key_sub))
+        SwitchRow(stringResource(R.string.set_key_hints), rememberPref(prefs::keyHints), stringResource(R.string.set_key_hints_sub))
     }
 }
 
@@ -48,6 +54,8 @@ fun FeelScreen(prefs: Prefs, onBack: () -> Unit) {
         SectionHeader(stringResource(R.string.section_size))
         var height by rememberPref(prefs::heightPercent)
         SliderRow(stringResource(R.string.set_height), height, 70..140, 5, { "$it%" }) { height = it }
+        var heightLand by rememberPref(prefs::heightPercentLandscape)
+        SliderRow(stringResource(R.string.set_height_land), heightLand, 60..140, 5, { "$it%" }) { heightLand = it }
         var gap by rememberPref(prefs::keyGapScale)
         SliderRow(stringResource(R.string.set_gap), gap, 0..200, 10, { "$it%" }) { gap = it }
         var radius by rememberPref(prefs::keyRadius)
@@ -77,6 +85,7 @@ fun GesturesScreen(prefs: Prefs, onBack: () -> Unit) {
         SwitchRow(stringResource(R.string.set_space_swipe), rememberPref(prefs::spaceSwipeSwitch), stringResource(R.string.set_space_swipe_sub))
         SwitchRow(stringResource(R.string.set_space_cursor), rememberPref(prefs::spaceCursorMove), stringResource(R.string.set_space_cursor_sub))
         SwitchRow(stringResource(R.string.set_delete_swipe), rememberPref(prefs::deleteSwipeWord), stringResource(R.string.set_delete_swipe_sub))
+        SwitchRow(stringResource(R.string.set_volume_cursor), rememberPref(prefs::volumeCursor), stringResource(R.string.set_volume_cursor_sub))
         SettingRow(stringResource(R.string.set_globe_long), stringResource(R.string.set_globe_long_sub), R.drawable.ic_globe)
     }
 }

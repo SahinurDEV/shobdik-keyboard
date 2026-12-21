@@ -39,7 +39,7 @@ class WordList(builtIn: List<String>) {
     }
 
     /** Up to [limit] words starting with [prefix] (not the prefix itself), best first. */
-    fun complete(prefix: String, limit: Int = 3, ignoreCase: Boolean = false): List<String> {
+    fun complete(prefix: String, limit: Int = 3, ignoreCase: Boolean = false, allow: (String) -> Boolean = { true }): List<String> {
         if (prefix.isEmpty()) return emptyList()
         val key = if (ignoreCase) prefix.lowercase() else prefix
         val out = ArrayList<String>()
@@ -48,7 +48,7 @@ class WordList(builtIn: List<String>) {
             for (p in setOf(key, key.replaceFirstChar { it.uppercaseChar() })) collect(p, out)
         } else collect(key, out)
         return out.asSequence().distinct()
-            .filter { !it.equals(prefix, ignoreCase) }
+            .filter { !it.equals(prefix, ignoreCase) && allow(it) }
             .sortedBy { score(it) }
             .take(limit).toList()
     }
@@ -68,8 +68,20 @@ class WordList(builtIn: List<String>) {
     fun learn(word: String, times: Int = 1) {
         val isNew = word !in userCounts && word !in rank
         userCounts[word] = (userCounts[word] ?: 0) + times
-        if (isNew) rebuild()
+        if (isNew) {
+            // Insert in place instead of re-sorting tens of thousands of words.
+            val at = sorted.binarySearch(word).let { if (it < 0) -it - 1 else return }
+            val next = arrayOfNulls<String>(sorted.size + 1)
+            System.arraycopy(sorted, 0, next, 0, at)
+            next[at] = word
+            System.arraycopy(sorted, at, next, at + 1, sorted.size - at)
+            @Suppress("UNCHECKED_CAST")
+            sorted = next as Array<String>
+        }
     }
+
+    /** Position in the built-in list (0 = most common), or null if not built in. */
+    fun builtInRank(word: String): Int? = rank[word]
 
     fun forget(word: String) {
         if (userCounts.remove(word) != null) rebuild()

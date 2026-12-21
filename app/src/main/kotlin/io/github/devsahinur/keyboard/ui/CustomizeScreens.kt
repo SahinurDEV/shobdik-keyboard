@@ -258,12 +258,12 @@ fun KeyEditorScreen(layoutId: String, onBack: () -> Unit) {
 private val toolbarLabels = mapOf(
     "layouts" to R.string.tool_layouts, "clipboard" to R.string.tool_clipboard, "emoji" to R.string.tool_emoji,
     "theme" to R.string.tool_theme, "numpad" to R.string.tool_numpad, "cursor" to R.string.tool_cursor,
-    "settings" to R.string.tool_settings, "hide" to R.string.tool_hide,
+    "settings" to R.string.tool_settings, "hide" to R.string.tool_hide, "voice" to R.string.tool_voice,
 )
 private val toolbarIcons = mapOf(
     "layouts" to R.drawable.ic_layouts, "clipboard" to R.drawable.ic_clipboard, "emoji" to R.drawable.ic_emoji,
     "theme" to R.drawable.ic_palette, "numpad" to R.drawable.ic_numpad, "cursor" to R.drawable.ic_cursor,
-    "settings" to R.drawable.ic_settings, "hide" to R.drawable.ic_keyboard_hide,
+    "settings" to R.drawable.ic_settings, "hide" to R.drawable.ic_keyboard_hide, "voice" to R.drawable.ic_mic,
 )
 
 /** Pick which buttons sit in the bar above the keys, and their order. */
@@ -331,7 +331,7 @@ fun BackupScreen(onBack: () -> Unit) {
             Switch(checked = includeLearned, onCheckedChange = { includeLearned = it })
         }
         SettingRow(stringResource(R.string.backup_export), stringResource(R.string.backup_export_sub), R.drawable.ic_backup,
-            onClick = { exportLauncher.launch("typenova-backup.json") })
+            onClick = { exportLauncher.launch("shobdik-backup.json") })
         SettingRow(stringResource(R.string.backup_import), stringResource(R.string.backup_import_sub), R.drawable.ic_refresh,
             onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) })
 

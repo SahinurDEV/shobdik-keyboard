@@ -25,7 +25,8 @@ class PhoneticSuggester(
             .filter { it in words }
             .distinct()
             .sortedBy { words.score(it) }
-        val primary = learned ?: if (plain in words) plain else known.firstOrNull() ?: plain
+        // The most common known spelling wins ("bhalo" → ভালো over ভাল); unknown words stay as typed.
+        val primary = learned ?: known.firstOrNull() ?: plain
         val completions = words.complete(plain, limit = 3)
         val list = (listOfNotNull(learned, primary, plain) + known + completions).distinct().take(limit)
         return Result(primary, list)

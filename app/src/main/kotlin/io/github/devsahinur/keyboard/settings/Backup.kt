@@ -12,6 +12,7 @@ import java.io.File
  * and for profiles kept on the phone. Nothing here touches the network.
  */
 object Backup {
+    /** Kept from the app's first name so older backup files still load. */
     private const val FORMAT = "typenova-backup"
     private const val VERSION = 1
 
@@ -48,14 +49,19 @@ object Backup {
                 words.put(lang, JSONObject(Dictionaries.readTsv(f) as Map<*, *>))
             }
             out.put("learnedWords", words)
+            val next = JSONObject()
+            context.filesDir.listFiles { f -> f.name.startsWith("next_words_") }?.forEach { f ->
+                next.put(f.nameWithoutExtension.removePrefix("next_words_"), f.readText())
+            }
+            out.put("nextWords", next)
             out.put("phoneticChoices", JSONObject(HashMap(dicts.choices) as Map<*, *>))
         }
         return out
     }
 
-    /** Replaces the current setup with [json]. Throws if the file is not a TypeNova backup. */
+    /** Replaces the current setup with [json]. Throws if the file is not a backup from this app. */
     fun import(context: Context, json: JSONObject) {
-        require(json.optString("format") == FORMAT) { "Not a TypeNova backup" }
+        require(json.optString("format") == FORMAT) { "Not a Shobdik backup" }
         val prefs = Prefs(context)
         val settings = json.optJSONObject("settings") ?: JSONObject()
         prefs.sp.edit().apply {
@@ -83,6 +89,12 @@ object Backup {
             w.keys().forEach { lang ->
                 val o = w.getJSONObject(lang)
                 Dictionaries.writeTsv(File(context.filesDir, "user_words_$lang.tsv"), o.keys().asSequence().associateWith { o.getString(it) })
+            }
+        }
+        json.optJSONObject("nextWords")?.let { n ->
+            n.keys().forEach { lang ->
+                val safe = lang.filter { it.isLetterOrDigit() }
+                if (safe.isNotEmpty()) Dictionaries.writeText(File(context.filesDir, "next_words_$safe.tsv"), n.getString(lang))
             }
         }
         json.optJSONObject("phoneticChoices")?.let { c ->
