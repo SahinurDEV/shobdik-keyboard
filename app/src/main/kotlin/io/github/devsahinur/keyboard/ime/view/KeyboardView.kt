@@ -76,9 +76,21 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
     private val sp = resources.displayMetrics.scaledDensity
 
     // Figma: key/height 46, number row 38, gap-h 5, gap-v 8, row-pad 4.
-    private val rowHeight get() = 46 * dp * heightScale
+    // On short screens (landscape, small phones, split screen) the rows shrink so the
+    // keys never take more than a fixed share of the screen height.
+    private val rowHeight: Float get() {
+        val wanted = 46 * dp * heightScale
+        val m = resources.displayMetrics
+        val landscape = m.widthPixels > m.heightPixels
+        val share = if (landscape) 0.50f else 0.40f
+        val rows = keyboard?.rows?.size ?: 4
+        val budget = m.heightPixels * share - 2 * padTop - (rows - 1) * gapV
+        return minOf(wanted, budget / rows).coerceAtLeast(30 * dp)
+    }
+    /** 1.0 at the design size; text and icons follow the key size. */
+    private val sizeScale get() = (rowHeight / (46 * dp)).coerceIn(0.7f, 1.3f)
     private val gapH get() = 5 * dp * gapScale
-    private val gapV get() = 8 * dp * gapScale
+    private val gapV get() = 8 * dp * gapScale * (if (resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels) 0.6f else 1f)
     private val padTop get() = 6 * dp
     private val padH get() = 3 * dp
 
@@ -162,7 +174,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
             KeyType.SPACE -> {
                 val label = if (keyboard?.mode == KeyboardMode.NUMPAD) "␣" else spaceLabel
                 labelPaint.color = theme.hintText
-                labelPaint.textSize = 13 * sp
+                labelPaint.textSize = 13 * sp * sizeScale.coerceAtMost(1f)
                 drawText(canvas, label, r.centerX(), r.centerY())
                 if (spaceArrows && keyboard?.mode == KeyboardMode.ALPHA) {
                     val half = labelPaint.measureText(label) / 2
@@ -175,7 +187,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
             else -> {
                 val label = if (def.type == KeyType.CHAR) def.labelFor(shifted) else def.label ?: def.code
                 labelPaint.color = color
-                labelPaint.textSize = when {
+                labelPaint.textSize = sizeScale * when {
                     def.type != KeyType.CHAR -> 14 * sp
                     label.length > 2 && !label.any { it in '\u0980'..'\u09FF' } -> 15 * sp
                     else -> 21 * sp
@@ -186,7 +198,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                 drawText(canvas, label, r.centerX(), r.centerY())
                 def.hint?.let { hint ->
                     hintPaint.color = theme.hintText
-                    hintPaint.textSize = 10 * sp
+                    hintPaint.textSize = 10 * sp * sizeScale.coerceAtMost(1f)
                     canvas.drawText(hint, r.right - 4 * dp, r.top + 12 * sp, hintPaint)
                 }
             }

@@ -1,0 +1,102 @@
+{
+ "id": "bn_avro",
+ "name": "অভ্র ফোনেটিক",
+ "spaceLabel": "অভ্র",
+ "language": "bn",
+ "engine": "phonetic",
+ "note": "Type Bangla the way it sounds in English letters: ami -> আমি. Capitals change some letters (t ত, T ট).",
+ "rows": [
+  [
+   {
+    "c": "q"
+   },
+   {
+    "c": "w"
+   },
+   {
+    "c": "e"
+   },
+   {
+    "c": "r"
+   },
+   {
+    "c": "t"
+   },
+   {
+    "c": "y"
+   },
+   {
+    "c": "u"
+   },
+   {
+    "c": "i"
+   },
+   {
+    "c": "o"
+   },
+   {
+    "c": "p"
+   }
+  ],
+  [
+   {
+    "c": "a"
+   },
+   {
+    "c": "s"
+   },
+   {
+    "c": "d"
+   },
+   {
+    "c": "f"
+   },
+   {
+    "c": "g"
+   },
+   {
+    "c": "h"
+   },
+   {
+    "c": "j"
+   },
+   {
+    "c": "k"
+   },
+   {
+    "c": "l"
+   }
+  ],
+  [
+   {
+    "t": "shift",
+    "w": 1.5
+   },
+   {
+    "c": "z"
+   },
+   {
+    "c": "x"
+   },
+   {
+    "c": "c"
+   },
+   {
+    "c": "v"
+   },
+   {
+    "c": "b"
+   },
+   {
+    "c": "n"
+   },
+   {
+    "c": "m"
+   },
+   {
+    "t": "delete",
+    "w": 1.5
+   }
+  ]
+ ]
+}

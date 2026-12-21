@@ -4,4 +4,9 @@
     <string name="subtype_bangla">বাংলা</string>
     <string name="subtype_english">ইংরেজি</string>
     <string name="private_mode_bar">প্রাইভেট ফিল্ড · কিছুই সেভ হবে না</string>
+    <string name="badge_beta">বেটা</string>
+    <string name="panel_layouts_title">কিবোর্ড লেআউট · সর্বোচ্চ ৩টি</string>
+    <string name="layouts_counter">%1$s/%2$s চালু · বদলাতে স্পেসবার সোয়াইপ করুন</string>
+    <string name="layouts_limit_toast">সর্বোচ্চ ৩টি লেআউট। আগে একটি বন্ধ করুন।</string>
+    <string name="layouts_min_toast">অন্তত একটি লেআউট চালু রাখুন।</string>
 </resources>

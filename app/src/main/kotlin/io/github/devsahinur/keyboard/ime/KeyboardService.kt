@@ -30,6 +30,7 @@ import io.github.devsahinur.keyboard.ime.layout.KeyboardBuilder
 import io.github.devsahinur.keyboard.ime.layout.KeyboardMode
 import io.github.devsahinur.keyboard.ime.layout.LayoutDef
 import io.github.devsahinur.keyboard.ime.layout.LayoutRepository
+import io.github.devsahinur.keyboard.ime.panel.LayoutsPanel
 import io.github.devsahinur.keyboard.ime.theme.KeyboardTheme
 import io.github.devsahinur.keyboard.ime.view.Candidate
 import io.github.devsahinur.keyboard.ime.view.CandidateBar
@@ -56,6 +57,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     private lateinit var bar: CandidateBar
     private lateinit var keyboardView: KeyboardView
     private lateinit var overlay: OverlayView
+    /** Holds the keys, or a panel (layouts, clipboard, emoji) in their place. */
+    private lateinit var keysHost: FrameLayout
+    private var panel: View? = null
 
     private var layout: LayoutDef? = null
     private var mode = KeyboardMode.ALPHA
@@ -84,7 +88,10 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(keyboardView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            keysHost = FrameLayout(this@KeyboardService).apply {
+                addView(keyboardView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            addView(keysHost, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         root = FrameLayout(this).apply {
             addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -107,11 +114,16 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     private fun applyNavPadding(insets: WindowInsetsCompat) {
         // The IME's own back / switch buttons are taller than the gesture-bar inset,
         // so use whichever reaches higher.
-        val bottom = maxOf(
-            insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom,
-            insets.getInsets(WindowInsetsCompat.Type.tappableElement()).bottom,
-        )
-        if (root.paddingBottom != bottom) root.setPadding(0, 0, 0, bottom)
+        val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+        val tap = insets.getInsets(WindowInsetsCompat.Type.tappableElement())
+        val cut = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+        val bottom = maxOf(nav.bottom, tap.bottom)
+        // In landscape the bar or a camera cut-out can sit at the side.
+        val left = maxOf(nav.left, cut.left)
+        val right = maxOf(nav.right, cut.right)
+        if (root.paddingBottom != bottom || root.paddingLeft != left || root.paddingRight != right) {
+            root.setPadding(left, 0, right, bottom)
+        }
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
@@ -132,14 +144,18 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         refreshSuggestions()
     }
 
+    /** Never take over the whole screen in landscape: the app stays visible above the keys. */
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        closePanel()
         if (::keyboardView.isInitialized) keyboardView.cancelAll()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (::keyboardView.isInitialized) applySettings()
+        if (::keyboardView.isInitialized) { closePanel(); applySettings(); rebuild() }
     }
 
     private fun readField(info: EditorInfo) {
@@ -392,9 +408,36 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         when (item) {
             "hide" -> requestHideSelf(0)
             "numpad" -> { mode = if (mode == KeyboardMode.NUMPAD) KeyboardMode.ALPHA else KeyboardMode.NUMPAD; rebuild() }
-            "layouts" -> switchLayout(1)
+            "layouts" -> showPanel(
+                LayoutsPanel(this, prefs, layouts.all(), keyboardView.theme) {
+                    applySettings()
+                    if (layout?.id !in enabledLayouts()) layout = layouts.get(enabledLayouts().first())
+                    rebuild()
+                },
+                getString(R.string.panel_layouts_title),
+            )
+            "back" -> closePanel()
             else -> openApp(item)
         }
+    }
+
+    private fun showPanel(view: View, title: String) {
+        closePanel()
+        keyboardView.cancelAll()
+        // The panel takes exactly the keys' place, so the keyboard does not jump in height.
+        val h = keyboardView.height.takeIf { it > 0 } ?: ViewGroup.LayoutParams.WRAP_CONTENT
+        keysHost.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h))
+        keyboardView.visibility = View.INVISIBLE
+        panel = view
+        bar.panelTitle = title
+    }
+
+    private fun closePanel() {
+        val p = panel ?: return
+        keysHost.removeView(p)
+        panel = null
+        keyboardView.visibility = View.VISIBLE
+        bar.panelTitle = null
     }
 
     private fun openApp(screen: String) {
