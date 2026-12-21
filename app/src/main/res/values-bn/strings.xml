@@ -78,7 +78,7 @@
     <string name="layout_desc_probhat">নির্দিষ্ট লেআউট, Linux-এ জনপ্রিয়</string>
     <string name="layout_desc_jatiyo2018">জাতীয় লেআউটের ২০১৮ সংস্করণ</string>
     <string name="layout_desc_jatiyo">বাংলাদেশের জাতীয় লেআউট</string>
-    <string name="layout_desc_sohoj">বর্ণমালার ক্রমে অক্ষর, নতুনদের জন্য</string>
+    <string name="layout_desc_sohoj">সহজ ফোনেটিক: বড় হাতের অক্ষর লাগে না</string>
     <string name="layout_desc_custom">আপনার নিজের লেআউট</string>
     <string name="section_switching">লেআউট বদল</string>
     <string name="set_space_swipe">স্পেসবার সোয়াইপে বদল</string>

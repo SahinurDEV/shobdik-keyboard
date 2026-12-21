@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
@@ -79,7 +80,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
     // On short screens (landscape, small phones, split screen) the rows shrink so the
     // keys never take more than a fixed share of the screen height.
     private val rowHeight: Float get() {
-        val wanted = 46 * dp * heightScale
+        val wanted = 52 * dp * heightScale
         val m = resources.displayMetrics
         val landscape = m.widthPixels > m.heightPixels
         val share = if (landscape) 0.42f else 0.40f
@@ -96,7 +97,9 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
 
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.RIGHT }
+    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.RIGHT; typeface = Typeface.DEFAULT_BOLD }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val triangle = android.graphics.Path()
     private val tmp = RectF()
 
     private val icons = HashMap<Int, Drawable>()
@@ -143,9 +146,11 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                 type.isFunction -> theme.keyFn to theme.keyFnText
                 else -> theme.key to theme.keyText
             }
-            // Soft bottom edge, then the key face.
-            keyPaint.color = theme.keyBorder
-            canvas.drawRoundRect(tmp.left, tmp.top + dp, tmp.right, tmp.bottom + dp, radius, radius, keyPaint)
+            // Soft bottom edge (skipped when it would not show), then the key face.
+            if (theme.keyBorder != theme.bg) {
+                keyPaint.color = theme.keyBorder
+                canvas.drawRoundRect(tmp.left, tmp.top + dp, tmp.right, tmp.bottom + dp, radius, radius, keyPaint)
+            }
             keyPaint.color = if (key in pressedKeys) theme.keyPressed else fill
             canvas.drawRoundRect(tmp, radius, radius, keyPaint)
             drawKeyContent(canvas, key, tmp, text)
@@ -174,23 +179,37 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
             KeyType.SPACE -> {
                 val label = if (keyboard?.mode == KeyboardMode.NUMPAD) "␣" else spaceLabel
                 labelPaint.color = theme.hintText
-                labelPaint.textSize = 13 * sp * sizeScale.coerceAtMost(1f)
+                labelPaint.typeface = Typeface.DEFAULT
+                labelPaint.textSize = 16 * sp * sizeScale.coerceAtMost(1.15f)
+                val maxLabel = r.width() - 64 * dp
+                if (maxLabel > 0 && labelPaint.measureText(label) > maxLabel) labelPaint.textSize *= maxLabel / labelPaint.measureText(label)
                 drawText(canvas, label, r.centerX(), r.centerY())
                 if (spaceArrows && keyboard?.mode == KeyboardMode.ALPHA) {
+                    // Small filled triangles either side of the label: ◂ English ▸
                     val half = labelPaint.measureText(label) / 2
-                    val s = 18 * dp
-                    val gap = 4 * dp
-                    drawIcon(canvas, RectF(r.centerX() - half - gap - s, r.centerY() - s / 2, r.centerX() - half - gap, r.centerY() + s / 2), R.drawable.ic_chevron_left, theme.hintText, 1f)
-                    drawIcon(canvas, RectF(r.centerX() + half + gap, r.centerY() - s / 2, r.centerX() + half + gap + s, r.centerY() + s / 2), R.drawable.ic_chevron_right, theme.hintText, 1f)
+                    val h = 9 * dp
+                    val w = 6 * dp
+                    val gap = 14 * dp
+                    val cy = r.centerY()
+                    dotPaint.color = theme.hintText
+                    val lx = r.centerX() - half - gap
+                    triangle.reset(); triangle.moveTo(lx - w, cy); triangle.lineTo(lx, cy - h / 2); triangle.lineTo(lx, cy + h / 2); triangle.close()
+                    canvas.drawPath(triangle, dotPaint)
+                    val rx = r.centerX() + half + gap
+                    triangle.reset(); triangle.moveTo(rx + w, cy); triangle.lineTo(rx, cy - h / 2); triangle.lineTo(rx, cy + h / 2); triangle.close()
+                    canvas.drawPath(triangle, dotPaint)
                 }
             }
             else -> {
                 val label = if (def.type == KeyType.CHAR) def.labelFor(shifted) else def.label ?: def.code
                 labelPaint.color = color
+                val bangla = label.any { it in '\u0980'..'\u09FF' }
+                // Latin letters and labels are bold, like printed keycaps; Bangla stays regular so it keeps its shape.
+                labelPaint.typeface = if (bangla) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
                 labelPaint.textSize = sizeScale * when {
-                    def.type != KeyType.CHAR -> 14 * sp
-                    label.length > 2 && !label.any { it in '\u0980'..'\u09FF' } -> 15 * sp
-                    else -> 21 * sp
+                    def.type != KeyType.CHAR -> 15 * sp
+                    label.length > 2 && !bangla -> 15 * sp
+                    else -> 22 * sp
                 }
                 val maxW = r.width() - 6 * dp
                 val w = labelPaint.measureText(label)
@@ -198,16 +217,26 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                 drawText(canvas, label, r.centerX(), r.centerY())
                 def.hint?.let { hint ->
                     hintPaint.color = theme.hintText
-                    hintPaint.textSize = 10 * sp * sizeScale.coerceAtMost(1f)
-                    canvas.drawText(hint, r.right - 4 * dp, r.top + 12 * sp, hintPaint)
+                    hintPaint.textSize = 12 * sp * sizeScale.coerceAtMost(1.1f)
+                    canvas.drawText(bareMark(hint), r.right - 5 * dp, r.top + 14 * sp * sizeScale.coerceAtMost(1.1f), hintPaint)
                 }
+                // Bottom-row keys with hidden long-press choices get "…" in the corner.
+                if (def.hint == null && def.popup.isNotEmpty() && key.row == (keyboard?.rows?.size ?: 0) - 1) drawMoreDots(canvas, r)
             }
         }
     }
 
+    private fun drawMoreDots(canvas: Canvas, r: RectF) {
+        dotPaint.color = theme.hintText
+        val d = 1.3f * dp
+        val y = r.bottom - 5 * dp
+        val x = r.right - 6 * dp
+        for (i in 0..2) canvas.drawCircle(x - i * 3.6f * dp, y, d, dotPaint)
+    }
+
     private fun drawText(canvas: Canvas, s: String, cx: Float, cy: Float) {
         val fm = labelPaint.fontMetrics
-        canvas.drawText(s, cx, cy - (fm.ascent + fm.descent) / 2, labelPaint)
+        canvas.drawText(bareMark(s), cx, cy - (fm.ascent + fm.descent) / 2, labelPaint)
     }
 
     private fun drawIcon(canvas: Canvas, r: RectF, res: Int, color: Int, scale: Float = 0.5f) {
@@ -420,4 +449,14 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         super.onDetachedFromWindow()
         cancelAll()
     }
+}
+
+/**
+ * A vowel sign or other combining mark on its own is drawn by Android with a dotted circle (◌ি).
+ * Put it on a no-break space instead, so the key shows just the sign.
+ */
+internal fun bareMark(s: String): String {
+    val c = s.firstOrNull() ?: return s
+    val t = Character.getType(c)
+    return if (t == Character.NON_SPACING_MARK.toInt() || t == Character.COMBINING_SPACING_MARK.toInt() || t == Character.ENCLOSING_MARK.toInt()) "\u00A0" + s else s
 }

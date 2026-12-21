@@ -78,7 +78,7 @@
     <string name="layout_desc_probhat">Fixed layout, popular on Linux</string>
     <string name="layout_desc_jatiyo2018">National layout, 2018 revision</string>
     <string name="layout_desc_jatiyo">Bangladesh national layout</string>
-    <string name="layout_desc_sohoj">Letters in alphabet order, for beginners</string>
+    <string name="layout_desc_sohoj">Easy phonetic: no capital letters needed</string>
     <string name="layout_desc_custom">Your own layout</string>
     <string name="section_switching">Switching</string>
     <string name="set_space_swipe">Swipe space bar to switch</string>

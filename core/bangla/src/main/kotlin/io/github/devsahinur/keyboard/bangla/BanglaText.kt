@@ -56,7 +56,8 @@ object BanglaText {
         if (typed.length != 1) return typed
         val c = typed[0]
         val vowel = signToVowel[c] ?: return typed
-        val attaches = before != null && (isConsonant(before) && before != '\u09CE')
+        // A nukta (়) only follows a consonant, so a sign after it attaches too.
+        val attaches = before != null && ((isConsonant(before) && before != '\u09CE') || before == '\u09BC')
         return if (attaches) typed else vowel.toString()
     }
 

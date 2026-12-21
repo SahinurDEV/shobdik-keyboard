@@ -20,9 +20,9 @@ class Prefs(context: Context) {
         get() = sp.getString(K_CURRENT, null) ?: enabledLayouts.first()
         set(v) = sp.edit().putString(K_CURRENT, v).apply()
 
-    var themeId by string("theme", "light")
+    var themeId by string("theme", "classic_light")
     var followSystemTheme by bool("theme_follow_system", true)
-    var darkThemeId by string("theme_dark", "dark")
+    var darkThemeId by string("theme_dark", "classic_dark")
 
     var numberRow by bool("number_row", false)
     var banglaDigits by bool("bangla_digits", true)
@@ -40,7 +40,7 @@ class Prefs(context: Context) {
     var heightPercent by int("height_percent", 100)
     var heightPercentLandscape by int("height_percent_land", 100)
     var keyGapScale by int("key_gap_percent", 100)
-    var keyRadius by int("key_radius_dp", 8)
+    var keyRadius by int("key_radius_dp", 5)
     var oneHanded by string("one_handed", "off") // off | left | right
 
     var autoCapitalize by bool("auto_capitalize", true)

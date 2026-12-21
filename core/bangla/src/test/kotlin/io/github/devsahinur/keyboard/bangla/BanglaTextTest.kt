@@ -13,6 +13,7 @@ class BanglaTextTest {
         assertEquals("ই", BanglaText.resolveVowelSign("ি", null))
         assertEquals("ই", BanglaText.resolveVowelSign("ি", ' '))
         assertEquals("ি", BanglaText.resolveVowelSign("ি", 'ক'))
+        assertEquals("ি", BanglaText.resolveVowelSign("ি", '\u09BC'))
         assertEquals("আ", BanglaText.resolveVowelSign("া", 'া'))
         assertEquals("ক", BanglaText.resolveVowelSign("ক", null))
     }

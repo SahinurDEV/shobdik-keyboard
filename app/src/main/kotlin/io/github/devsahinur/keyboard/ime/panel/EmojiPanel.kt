@@ -9,7 +9,6 @@ import android.view.ViewGroup
 import android.widget.AbsListView
 import android.widget.BaseAdapter
 import android.widget.GridView
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import io.github.devsahinur.keyboard.R
@@ -30,7 +29,6 @@ class EmojiPanel(
     private val kit = PanelKit(context, theme)
     private var category = if (prefs.recentEmoji.isEmpty()) 0 else RECENT
     private var items: List<String> = emptyList()
-    private val tabs = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val empty = kit.text(context.getString(R.string.emoji_recent_empty), 14f, theme.hintText).apply { gravity = Gravity.CENTER; visibility = GONE }
 
     private val adapter = object : BaseAdapter() {
@@ -40,8 +38,8 @@ class EmojiPanel(
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val v = (convertView as? TextView) ?: TextView(context).apply {
                 gravity = Gravity.CENTER
-                textSize = 26f
-                layoutParams = AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, kit.px(48f))
+                textSize = 27f
+                layoutParams = AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, kit.px(46f))
                 background = kit.keyBackground(theme.bg, 8f)
             }
             v.text = items[position]
@@ -50,7 +48,7 @@ class EmojiPanel(
     }
 
     private val grid = GridView(context).apply {
-        columnWidth = kit.px(46f)
+        columnWidth = kit.px(40f)
         numColumns = GridView.AUTO_FIT
         stretchMode = GridView.STRETCH_COLUMN_WIDTH
         isVerticalScrollBarEnabled = false
@@ -63,9 +61,13 @@ class EmojiPanel(
         }
     }
 
+    /** Category strip along the top, in the place of the suggestion bar. */
+    private val tabsBar = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+
     init {
         orientation = VERTICAL
         setBackgroundColor(theme.bg)
+        addView(tabsBar, LayoutParams(LayoutParams.MATCH_PARENT, kit.px(44f)))
         val content = android.widget.FrameLayout(context).apply {
             addView(grid)
             addView(empty)
@@ -77,39 +79,40 @@ class EmojiPanel(
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(theme.bg)
         }
-        bottom.addView(kit.text(if (prefs.currentLayout.startsWith("bn")) "কখগ" else "ABC", 14f, theme.keyFnText).apply {
+        bottom.addView(kit.text(if (prefs.currentLayout.startsWith("bn")) "অআক" else "ABC", 16f, theme.keyFnText).apply {
             gravity = Gravity.CENTER
-            background = kit.keyBackground(theme.keyFn)
-            setPadding(kit.px(12f), 0, kit.px(12f), 0)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(kit.px(14f), 0, kit.px(14f), 0)
+            background = kit.keyBackground(theme.bg)
             contentDescription = context.getString(R.string.cd_back_to_keys)
             setOnClickListener { onAbc() }
-        }, LayoutParams(LayoutParams.WRAP_CONTENT, kit.px(40f)).apply { marginStart = kit.px(6f) })
-        bottom.addView(HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(tabs)
-        }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        bottom.addView(kit.icon(R.drawable.ic_backspace, context.getString(R.string.cd_delete)) { onDelete() }.apply {
-            background = kit.keyBackground(theme.keyFn)
-        }, LayoutParams(kit.px(56f), kit.px(40f)).apply { marginEnd = kit.px(6f) })
+        }, LayoutParams(LayoutParams.WRAP_CONTENT, kit.px(44f)).apply { marginStart = kit.px(4f) })
+        bottom.addView(View(context), LayoutParams(0, 1, 1f))
+        bottom.addView(kit.icon(R.drawable.ic_backspace, context.getString(R.string.cd_delete)) { onDelete() },
+            LayoutParams(kit.px(64f), kit.px(44f)).apply { marginEnd = kit.px(4f) })
         addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, kit.px(48f)))
 
         buildTabs()
         select(category)
     }
 
+    private val grey = android.graphics.Paint().apply {
+        colorFilter = android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) })
+    }
+
     private fun buildTabs() {
-        tabs.removeAllViews()
+        tabsBar.removeAllViews()
         val labels = listOf("🕘") + EmojiData.categories.map { it.icon + if (it.icon.codePointAt(0) < 0x1F000) "\uFE0F" else "" }
         labels.forEachIndexed { i, label ->
             val index = i - 1 // -1 is recent
-            tabs.addView(TextView(context).apply {
+            tabsBar.addView(TextView(context).apply {
                 text = label
-                textSize = 20f
+                textSize = 19f
                 gravity = Gravity.CENTER
                 tag = index
                 contentDescription = if (index == RECENT) context.getString(R.string.emoji_recent) else null
                 setOnClickListener { select(index) }
-            }, LayoutParams(kit.px(44f), kit.px(40f)))
+            }, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         }
     }
 
@@ -119,9 +122,13 @@ class EmojiPanel(
         adapter.notifyDataSetChanged()
         grid.setSelection(0)
         empty.visibility = if (items.isEmpty()) VISIBLE else GONE
-        for (i in 0 until tabs.childCount) {
-            val t = tabs.getChildAt(i)
-            t.background = if (t.tag == index) GradientDrawable().apply { cornerRadius = 10 * kit.dp; setColor(kit.theme.keyFn) } else null
+        for (i in 0 until tabsBar.childCount) {
+            val t = tabsBar.getChildAt(i)
+            val on = t.tag == index
+            // Unselected categories are drawn grey, like icons; the chosen one in colour.
+            t.setLayerType(if (on) LAYER_TYPE_NONE else LAYER_TYPE_HARDWARE, if (on) null else grey)
+            t.alpha = if (on) 1f else 0.55f
+            t.background = if (on) GradientDrawable().apply { cornerRadius = 10 * kit.dp; setColor(kit.theme.keyFn) } else null
         }
     }
 

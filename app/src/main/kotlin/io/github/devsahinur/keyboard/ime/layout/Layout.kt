@@ -101,6 +101,8 @@ data class LayoutDef(
     val karStrip: Boolean = false,
     /** Shift picks a second page instead of capitals, and never auto-engages. */
     val shiftIsPage: Boolean = false,
+    /** Phonetic only: capitals type the same as small letters (Sohoj), so shift is never needed. */
+    val ignoreCase: Boolean = false,
     val beta: Boolean = false,
     val note: String? = null,
 ) {
@@ -115,6 +117,7 @@ data class LayoutDef(
         if (autoVowel) put("autoVowel", true)
         if (karStrip) put("karStrip", true)
         if (shiftIsPage) put("shiftIsPage", true)
+        if (ignoreCase) put("ignoreCase", true)
         if (beta) put("beta", true)
         note?.let { put("note", it) }
         put("rows", JSONArray(rows.map { row -> JSONArray(row.map { it.toJson() }) }))
@@ -137,6 +140,7 @@ data class LayoutDef(
                 autoVowel = o.optBoolean("autoVowel"),
                 karStrip = o.optBoolean("karStrip"),
                 shiftIsPage = o.optBoolean("shiftIsPage"),
+                ignoreCase = o.optBoolean("ignoreCase"),
                 beta = o.optBoolean("beta"),
                 note = o.optStringOrNull("note"),
             )

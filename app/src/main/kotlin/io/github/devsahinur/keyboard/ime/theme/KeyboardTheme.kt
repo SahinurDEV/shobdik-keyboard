@@ -51,7 +51,7 @@ data class KeyboardTheme(
         fun hex(c: Int) = String.format("#%06X", 0xFFFFFF and c)
 
         fun fromJson(o: JSONObject): KeyboardTheme {
-            val base = presets.first()
+            val base = preset("light")!!
             var t = base.copy(id = o.optString("id", "custom"), name = o.optString("name", "Custom"), dark = o.optBoolean("dark"))
             base.fields().forEach { (k, _) ->
                 o.optString(k).takeIf { it.startsWith("#") }?.let { t = t.with(k, Color.parseColor(it)) }
@@ -70,6 +70,9 @@ data class KeyboardTheme(
         ) = KeyboardTheme(id, name, c(bg), c(key), c(fn), c(accent), c(text), c(fnText), c(accentText), c(pressed), c(hint), c(suggest), c(divider), c(popup), c(border), dark)
 
         val presets: List<KeyboardTheme> = listOf(
+            // Classic: flat keys, bold labels, no accent colour on enter (the familiar Bangla-keyboard look).
+            theme("classic_dark", "Classic Dark", true, "#000000", "#1c1c1e", "#1c1c1e", "#1c1c1e", "#ffffff", "#ffffff", "#ffffff", "#3a3a3c", "#8e8e93", "#ffffff", "#2c2c2e", "#2c2c2e", "#000000"),
+            theme("classic_light", "Classic Light", false, "#d5d7dd", "#ffffff", "#b3b8c2", "#b3b8c2", "#111111", "#111111", "#111111", "#c2c6cf", "#7c808a", "#111111", "#b8bcc6", "#ffffff", "#9fa3ab"),
             theme("light", "Light", false, "#e9eaf0", "#ffffff", "#d3d5df", "#006a4e", "#1a1a22", "#3c3c4c", "#ffffff", "#c9cbd8", "#8a8a9c", "#1a1a22", "#c9cbd6", "#ffffff", "#d6d7e0"),
             theme("dark", "Dark", true, "#16161c", "#2c2c36", "#3a3a46", "#57b896", "#f2f2f7", "#d0d0da", "#14141a", "#4a4a58", "#8c8ca0", "#f2f2f7", "#33333e", "#3a3a46", "#3a3a46"),
             theme("lal_sobuj", "Lal-Sobuj", true, "#003d2e", "#0e5440", "#0a4836", "#d91a31", "#ffffff", "#cfede2", "#ffffff", "#17694f", "#8fd0b8", "#ffffff", "#0e5440", "#0e5440", "#0e5440"),

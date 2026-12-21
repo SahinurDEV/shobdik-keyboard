@@ -146,6 +146,6 @@ class OverlayView(context: Context) : View(context) {
 
     private fun drawCentered(canvas: Canvas, s: String, cx: Float, cy: Float) {
         val fm = textPaint.fontMetrics
-        canvas.drawText(s, cx, cy - (fm.ascent + fm.descent) / 2, textPaint)
+        canvas.drawText(bareMark(s), cx, cy - (fm.ascent + fm.descent) / 2, textPaint)
     }
 }

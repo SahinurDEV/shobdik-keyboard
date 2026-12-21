@@ -77,11 +77,10 @@ object KeyboardBuilder {
                 // Without a number row, the top letter row carries the digits on long-press.
                 if (r == 0 && !opt.numberRow && i < 10) {
                     val d = digit(digitOrder[i++], bnDigits)
-                    key = key.copy(
-                        hint = key.hint ?: d,
-                        popup = listOf(d) + key.popup,
-                        shiftPopup = listOf(d) + (key.shiftPopup ?: if (layout.shiftIsPage) emptyList() else key.popup.map { it.uppercase() }),
-                    )
+                    val shiftList = key.shiftPopup ?: if (layout.shiftIsPage) emptyList() else key.popup.map { it.uppercase() }
+                    // A key with its own corner hint keeps that character first on long-press; the digit goes last.
+                    key = if (key.hint != null) key.copy(popup = key.popup + d, shiftPopup = shiftList + d)
+                    else key.copy(hint = d, popup = listOf(d) + key.popup, shiftPopup = listOf(d) + shiftList)
                 }
                 if (!layout.shiftIsPage && r > 0) {
                     latinSymbols[key.code]?.let { sym ->

@@ -3,167 +3,68 @@
  "name": "সহজ",
  "spaceLabel": "সহজ",
  "language": "bn",
- "engine": "direct",
- "autoVowel": true,
- "karStrip": true,
- "shiftIsPage": true,
- "beta": true,
- "note": "Original alphabetical layout for people new to Bangla typing. Letters are in বর্ণমালা order; after a consonant the suggestion bar offers every vowel sign.",
+ "engine": "phonetic",
+ "note": "Easy phonetic: type Bangla the way it sounds, without worrying about capital letters (taka and Taka both give তাকা). The word list and suggestions offer the other spellings.",
  "rows": [
   [
    {
-    "c": "ক",
-    "s": "অ",
-    "ps": []
+    "c": "q"
    },
    {
-    "c": "খ",
-    "s": "আ",
-    "ps": []
+    "c": "w"
    },
    {
-    "c": "গ",
-    "s": "ই",
-    "ps": []
+    "c": "e"
    },
    {
-    "c": "ঘ",
-    "s": "ঈ",
-    "ps": []
+    "c": "r"
    },
    {
-    "c": "চ",
-    "s": "উ",
-    "ps": []
+    "c": "t"
    },
    {
-    "c": "ছ",
-    "s": "ঊ",
-    "ps": []
+    "c": "y"
    },
    {
-    "c": "জ",
-    "s": "ঋ",
-    "ps": []
+    "c": "u"
    },
    {
-    "c": "ঝ",
-    "s": "এ",
-    "ps": []
+    "c": "i"
    },
    {
-    "c": "ট",
-    "s": "ঐ",
-    "ps": []
+    "c": "o"
    },
    {
-    "c": "ঠ",
-    "s": "ও",
-    "ps": []
+    "c": "p"
    }
   ],
   [
    {
-    "c": "ড",
-    "s": "ঔ",
-    "ps": []
+    "c": "a"
    },
    {
-    "c": "ঢ",
-    "s": "ঙ",
-    "ps": []
+    "c": "s"
    },
    {
-    "c": "ণ",
-    "s": "ঞ",
-    "ps": []
+    "c": "d"
    },
    {
-    "c": "ত",
-    "s": "ড়",
-    "ps": []
+    "c": "f"
    },
    {
-    "c": "থ",
-    "s": "ঢ়",
-    "ps": []
+    "c": "g"
    },
    {
-    "c": "দ",
-    "s": "য়",
-    "ps": []
+    "c": "h"
    },
    {
-    "c": "ধ",
-    "s": "ৎ",
-    "ps": []
+    "c": "j"
    },
    {
-    "c": "ন",
-    "s": "ং",
-    "ps": []
+    "c": "k"
    },
    {
-    "c": "প",
-    "s": "ঃ",
-    "ps": []
-   },
-   {
-    "c": "ফ",
-    "s": "ঁ",
-    "ps": []
-   }
-  ],
-  [
-   {
-    "c": "ব",
-    "s": "া",
-    "ps": []
-   },
-   {
-    "c": "ভ",
-    "s": "ি",
-    "ps": []
-   },
-   {
-    "c": "ম",
-    "s": "ী",
-    "ps": []
-   },
-   {
-    "c": "য",
-    "s": "ু",
-    "ps": []
-   },
-   {
-    "c": "র",
-    "s": "ূ",
-    "ps": []
-   },
-   {
-    "c": "ল",
-    "s": "ে",
-    "ps": []
-   },
-   {
-    "c": "শ",
-    "s": "ৈ",
-    "ps": []
-   },
-   {
-    "c": "ষ",
-    "s": "ো",
-    "ps": []
-   },
-   {
-    "c": "স",
-    "s": "ৌ",
-    "ps": []
-   },
-   {
-    "c": "হ",
-    "s": "ৃ",
-    "ps": []
+    "c": "l"
    }
   ],
   [
@@ -172,44 +73,32 @@
     "w": 1.5
    },
    {
-    "c": "া",
-    "s": "্য",
-    "ps": []
+    "c": "z"
    },
    {
-    "c": "ি",
-    "s": "্র",
-    "ps": []
+    "c": "x"
    },
    {
-    "c": "ী",
-    "s": "র্",
-    "ps": []
+    "c": "c"
    },
    {
-    "c": "ু",
-    "s": "ক্ষ",
-    "ps": []
+    "c": "v"
    },
    {
-    "c": "ে",
-    "s": "জ্ঞ",
-    "ps": []
+    "c": "b"
    },
    {
-    "c": "ো",
-    "s": "‌",
-    "ps": []
+    "c": "n"
    },
    {
-    "c": "্",
-    "s": "।",
-    "ps": []
+    "c": "m"
    },
    {
     "t": "delete",
     "w": 1.5
    }
   ]
- ]
+ ],
+ "ignoreCase": true,
+ "beta": true
 }

@@ -52,7 +52,8 @@ no account and no paid version, and every feature works offline.
 
 - **Clipboard history.** Pin items and choose how long the rest are kept. It skips copies from
   password fields and copies an app marks sensitive.
-- **Emoji.** Grouped by category, with recents. Only emoji your phone can draw are shown.
+- **Emoji.** A full-height panel with category tabs along the top, recents, and ABC and delete
+  at the bottom. Only emoji your phone can draw are shown.
 - **Cursor and selection keys.** Arrow keys, select, select all, copy, cut and paste.
 - **Voice typing.** Hands over to your phone's voice keyboard, for example Google voice typing.
 - **Gestures.** Slide on the space bar to move the cursor, swipe left on delete to delete a
@@ -62,7 +63,8 @@ no account and no paid version, and every feature works offline.
 
 - Edit any key: what it types, its shift character, long-press list, label, width and position.
   You can also add rows or build a whole new layout.
-- Use the built-in themes or design your own colour by colour, with an automatic dark theme.
+- Use the built-in themes (Classic Light and Classic Dark are the defaults) or design your own
+  colour by colour, with an automatic dark theme.
 - Set the keyboard height separately for portrait and landscape, and change key spacing, corner
   radius, sound, vibration, key preview and long-press delay.
 - Reorder the toolbar and choose which buttons it shows.
@@ -203,9 +205,12 @@ Layouts edited in the app are saved in the same format and are included in backu
 
 **How accurate the layouts are:**
 
-- **জাতীয় (২০১৮)** follows the 2018 revision as far as we know it. It still needs checking
-  against BDS 1738:2018, and corrections are welcome.
+- **জাতীয়** and **জাতীয় (২০১৮)** use the three-row phone arrangement that Bangla phone keyboards
+  commonly use: the same keys, shift characters and long-press characters. A vowel sign typed
+  with no consonant before it becomes the full vowel (ি → ই). The 2018 revision still needs
+  checking against BDS 1738:2018, and corrections are welcome.
 - **প্রভাত** is based on the X keyboard `bd probhat` map, arranged into phone rows.
+- **সহজ** is phonetic typing that ignores capital letters, so `taka` and `Taka` both give তাকা.
 - **অভ্র ফোনেটিক** is our own implementation of the Avro phonetic rules. It contains no Avro code.
 
 ## Contributing

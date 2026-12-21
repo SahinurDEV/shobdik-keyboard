@@ -347,7 +347,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         val l = layout ?: return
         lastCorrection = null
         if (isPhonetic && text.length == 1 && Phonetic.isPhoneticChar(text[0])) {
-            composing.append(text)
+            composing.append(if (l.ignoreCase) text.lowercase() else text)
             updateComposing()
             if (shift == ShiftState.ON) setShift(ShiftState.OFF)
             return
@@ -721,6 +721,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
                     onDelete = { onAction(KeyType.DELETE) },
                     onAbc = { closePanel() }),
                 getString(R.string.panel_emoji_title),
+                fullHeight = true,
             )
             "cursor" -> showPanel(
                 CursorPanel(this, keyboardView.theme,
@@ -772,11 +773,13 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
         if (volumeCursorKey(keyCode)) true else super.onKeyUp(keyCode, event)
 
-    private fun showPanel(view: View, title: String) {
+    /** [fullHeight]: the panel also takes the suggestion bar's place (emoji, with its own category strip). */
+    private fun showPanel(view: View, title: String, fullHeight: Boolean = false) {
         closePanel()
         keyboardView.cancelAll()
         // The panel takes exactly the keys' place, so the keyboard does not jump in height.
-        val h = keyboardView.height.takeIf { it > 0 } ?: ViewGroup.LayoutParams.WRAP_CONTENT
+        val h = keyboardView.height.takeIf { it > 0 }?.let { if (fullHeight) it + bar.height else it } ?: ViewGroup.LayoutParams.WRAP_CONTENT
+        if (fullHeight) bar.visibility = View.GONE
         keysHost.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h))
         keyboardView.visibility = View.INVISIBLE
         panel = view
@@ -787,6 +790,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         val p = panel ?: return
         keysHost.removeView(p)
         panel = null
+        bar.visibility = View.VISIBLE
         keyboardView.visibility = View.VISIBLE
         bar.panelTitle = null
     }

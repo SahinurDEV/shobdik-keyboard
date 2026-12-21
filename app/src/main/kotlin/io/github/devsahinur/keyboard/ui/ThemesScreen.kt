@@ -186,8 +186,8 @@ fun ThemeEditorScreen(prefs: Prefs, themeId: String?, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!isNew) OutlinedButton(onClick = {
                 store.delete(theme.id)
-                if (prefs.themeId == theme.id) prefs.themeId = "light"
-                if (prefs.darkThemeId == theme.id) prefs.darkThemeId = "dark"
+                if (prefs.themeId == theme.id) prefs.themeId = "classic_light"
+                if (prefs.darkThemeId == theme.id) prefs.darkThemeId = "classic_dark"
                 onBack()
             }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.delete)) }
             Button(onClick = {
