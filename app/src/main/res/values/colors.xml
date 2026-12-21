@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_canvas">#F6F6FA</color>
+    <color name="brand_primary">#006A4E</color>
+    <color name="brand_secondary">#D91A31</color>
+    <color name="white">#FFFFFF</color>
+</resources>

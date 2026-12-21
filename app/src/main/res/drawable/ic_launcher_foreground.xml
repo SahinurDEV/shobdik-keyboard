@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Red sun, slightly left of centre like the flag -->
+    <path android:fillColor="#F42A41"
+        android:pathData="M51,54m-21,0a21,21 0,1 1,42 0a21,21 0,1 1,-42 0" />
+    <!-- Keyboard keys hint: three white bars -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M39,47h24a2,2 0,0 1,0 4h-24a2,2 0,0 1,0 -4z M39,53h24a2,2 0,0 1,0 4h-24a2,2 0,0 1,0 -4z M43,59h16a2,2 0,0 1,0 4h-16a2,2 0,0 1,0 -4z" />
+</vector>

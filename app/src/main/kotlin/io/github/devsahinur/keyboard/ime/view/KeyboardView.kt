@@ -1,0 +1,411 @@
+package io.github.devsahinur.keyboard.ime.view
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.drawable.Drawable
+import android.os.Handler
+import android.os.Looper
+import android.view.MotionEvent
+import android.view.View
+import androidx.core.content.ContextCompat
+import io.github.devsahinur.keyboard.R
+import io.github.devsahinur.keyboard.ime.layout.Key
+import io.github.devsahinur.keyboard.ime.layout.KeyDef
+import io.github.devsahinur.keyboard.ime.layout.KeyType
+import io.github.devsahinur.keyboard.ime.layout.Keyboard
+import io.github.devsahinur.keyboard.ime.layout.KeyboardBuilder
+import io.github.devsahinur.keyboard.ime.layout.KeyboardMode
+import io.github.devsahinur.keyboard.ime.theme.KeyboardTheme
+import kotlin.math.abs
+
+enum class ShiftState { OFF, ON, LOCKED }
+
+/** What the enter key shows, picked from the field's IME action. */
+enum class EnterStyle { ENTER, SEARCH, SEND, GO, NEXT, DONE }
+
+/** Draws the keys and turns touches into key events. All layout data comes from [Keyboard]. */
+@SuppressLint("ViewConstructor")
+class KeyboardView(context: Context, private val overlay: OverlayView) : View(context) {
+
+    interface Listener {
+        fun onKeyDown(key: KeyDef)
+        fun onText(text: String)
+        fun onAction(type: KeyType)
+        fun onDeleteWord()
+        fun onSpaceSwipe(direction: Int)
+        fun onCursorMove(steps: Int)
+        fun onGlobeLongPress()
+    }
+
+    var listener: Listener? = null
+
+    var keyboard: Keyboard? = null
+        set(v) { field = v; cancelAll(); requestLayout(); invalidate() }
+
+    var theme: KeyboardTheme = KeyboardTheme.presets.first()
+        set(v) { field = v; overlay.theme = v; invalidate() }
+
+    var shift = ShiftState.OFF
+        set(v) { if (field != v) { field = v; invalidate() } }
+
+    var enterStyle = EnterStyle.ENTER
+        set(v) { field = v; invalidate() }
+
+    /** Text on the space bar, e.g. "English" or "অভ্র". */
+    var spaceLabel = ""
+        set(v) { field = v; invalidate() }
+
+    /** Draw ‹ › around the space label when swiping can switch layouts. */
+    var spaceArrows = false
+        set(v) { field = v; invalidate() }
+
+    // ---- sizing, set by the service from settings ----
+    var heightScale = 1f
+    var gapScale = 1f
+    var keyRadiusDp = 8f
+    var longPressMs = 350L
+    var keyPreview = true
+    var spaceSwipe = true
+    var spaceCursor = true
+    var deleteSwipe = true
+
+    private val dp = resources.displayMetrics.density
+    private val sp = resources.displayMetrics.scaledDensity
+
+    // Figma: key/height 46, number row 38, gap-h 5, gap-v 8, row-pad 4.
+    private val rowHeight get() = 46 * dp * heightScale
+    private val gapH get() = 5 * dp * gapScale
+    private val gapV get() = 8 * dp * gapScale
+    private val padTop get() = 6 * dp
+    private val padH get() = 3 * dp
+
+    private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.RIGHT }
+    private val tmp = RectF()
+
+    private val icons = HashMap<Int, Drawable>()
+    private fun icon(res: Int): Drawable = icons.getOrPut(res) { ContextCompat.getDrawable(context, res)!!.mutate() }
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    // ---------------------------------------------------------------- measure / layout
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val rows = keyboard?.rows?.size ?: 4
+        val h = padTop + rows * rowHeight + (rows - 1) * gapV + padTop
+        setMeasuredDimension(w, h.toInt())
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = placeKeys()
+
+    override fun requestLayout() {
+        super.requestLayout()
+        if (width > 0) placeKeys()
+    }
+
+    private fun placeKeys() {
+        val kb = keyboard ?: return
+        if (width == 0) return
+        KeyboardBuilder.place(kb, width.toFloat(), rowHeight, padH, padTop, gapV)
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    override fun onDraw(canvas: Canvas) {
+        canvas.drawColor(theme.bg)
+        val kb = keyboard ?: return
+        val radius = keyRadiusDp * dp
+        val pressedKeys = pointers.values.mapNotNull { it.key }.toSet()
+        for (key in kb.keys) {
+            val r = key.rect
+            tmp.set(r.left + gapH / 2, r.top, r.right - gapH / 2, r.bottom)
+            val type = key.def.type
+            val (fill, text) = when {
+                type == KeyType.ENTER -> theme.keyAccent to theme.keyAccentText
+                type == KeyType.SHIFT && shift == ShiftState.LOCKED -> theme.keyAccent to theme.keyAccentText
+                type.isFunction -> theme.keyFn to theme.keyFnText
+                else -> theme.key to theme.keyText
+            }
+            // Soft bottom edge, then the key face.
+            keyPaint.color = theme.keyBorder
+            canvas.drawRoundRect(tmp.left, tmp.top + dp, tmp.right, tmp.bottom + dp, radius, radius, keyPaint)
+            keyPaint.color = if (key in pressedKeys) theme.keyPressed else fill
+            canvas.drawRoundRect(tmp, radius, radius, keyPaint)
+            drawKeyContent(canvas, key, tmp, text)
+        }
+    }
+
+    private fun drawKeyContent(canvas: Canvas, key: Key, r: RectF, color: Int) {
+        val def = key.def
+        val shifted = shift != ShiftState.OFF
+        when (def.type) {
+            KeyType.SHIFT -> drawIcon(canvas, r, when (shift) {
+                ShiftState.OFF -> R.drawable.ic_shift
+                ShiftState.ON -> R.drawable.ic_shift_on
+                ShiftState.LOCKED -> R.drawable.ic_shift_lock
+            }, color)
+            KeyType.DELETE -> drawIcon(canvas, r, R.drawable.ic_backspace, color)
+            KeyType.GLOBE -> drawIcon(canvas, r, R.drawable.ic_globe, color)
+            KeyType.EMOJI -> drawIcon(canvas, r, R.drawable.ic_emoji, color)
+            KeyType.ENTER -> drawIcon(canvas, r, when (enterStyle) {
+                EnterStyle.ENTER -> R.drawable.ic_enter
+                EnterStyle.SEARCH -> R.drawable.ic_search
+                EnterStyle.SEND -> R.drawable.ic_send
+                EnterStyle.GO, EnterStyle.NEXT -> R.drawable.ic_arrow_forward
+                EnterStyle.DONE -> R.drawable.ic_check
+            }, color)
+            KeyType.SPACE -> {
+                val label = if (keyboard?.mode == KeyboardMode.NUMPAD) "␣" else spaceLabel
+                labelPaint.color = theme.hintText
+                labelPaint.textSize = 13 * sp
+                drawText(canvas, label, r.centerX(), r.centerY())
+                if (spaceArrows && keyboard?.mode == KeyboardMode.ALPHA) {
+                    val half = labelPaint.measureText(label) / 2
+                    val s = 18 * dp
+                    val gap = 4 * dp
+                    drawIcon(canvas, RectF(r.centerX() - half - gap - s, r.centerY() - s / 2, r.centerX() - half - gap, r.centerY() + s / 2), R.drawable.ic_chevron_left, theme.hintText, 1f)
+                    drawIcon(canvas, RectF(r.centerX() + half + gap, r.centerY() - s / 2, r.centerX() + half + gap + s, r.centerY() + s / 2), R.drawable.ic_chevron_right, theme.hintText, 1f)
+                }
+            }
+            else -> {
+                val label = if (def.type == KeyType.CHAR) def.labelFor(shifted) else def.label ?: def.code
+                labelPaint.color = color
+                labelPaint.textSize = when {
+                    def.type != KeyType.CHAR -> 14 * sp
+                    label.length > 2 && !label.any { it in '\u0980'..'\u09FF' } -> 15 * sp
+                    else -> 21 * sp
+                }
+                val maxW = r.width() - 6 * dp
+                val w = labelPaint.measureText(label)
+                if (w > maxW) labelPaint.textSize *= maxW / w
+                drawText(canvas, label, r.centerX(), r.centerY())
+                def.hint?.let { hint ->
+                    hintPaint.color = theme.hintText
+                    hintPaint.textSize = 10 * sp
+                    canvas.drawText(hint, r.right - 4 * dp, r.top + 12 * sp, hintPaint)
+                }
+            }
+        }
+    }
+
+    private fun drawText(canvas: Canvas, s: String, cx: Float, cy: Float) {
+        val fm = labelPaint.fontMetrics
+        canvas.drawText(s, cx, cy - (fm.ascent + fm.descent) / 2, labelPaint)
+    }
+
+    private fun drawIcon(canvas: Canvas, r: RectF, res: Int, color: Int, scale: Float = 0.5f) {
+        val d = icon(res)
+        val size = if (scale == 1f) r.height() else (r.height() * scale).coerceAtMost(24 * dp)
+        val l = (r.centerX() - size / 2).toInt()
+        val t = (r.centerY() - size / 2).toInt()
+        d.setBounds(l, t, l + size.toInt(), t + size.toInt())
+        d.setTint(color)
+        d.draw(canvas)
+    }
+
+    // ---------------------------------------------------------------- touch
+
+    private inner class Pointer(var key: Key?, val downX: Float, val downY: Float) {
+        var lastX = downX
+        var consumed = false
+        var longPressed = false
+        var popup = false
+        var cursorMode = false
+        var cursorAnchor = downX
+        var deleteSteps = 0
+        val longPress = Runnable { onLongPress(this) }
+        val repeat = object : Runnable {
+            override fun run() {
+                if (key?.def?.type == KeyType.DELETE && !consumed) {
+                    listener?.onAction(KeyType.DELETE)
+                    handler.postDelayed(this, 50)
+                }
+            }
+        }
+    }
+
+    private val pointers = HashMap<Int, Pointer>()
+    private val swipeThreshold get() = 36 * dp
+    private val cursorStep get() = 9 * dp
+
+    private fun keyAt(x: Float, y: Float): Key? {
+        val kb = keyboard ?: return null
+        val row = kb.rows.minByOrNull { row ->
+            val r = row.first().rect
+            when {
+                y < r.top - gapV / 2 -> r.top - y
+                y > r.bottom + gapV / 2 -> y - r.bottom
+                else -> 0f
+            }
+        } ?: return null
+        return row.minByOrNull { k ->
+            when {
+                x < k.rect.left -> k.rect.left - x
+                x > k.rect.right -> x - k.rect.right
+                else -> 0f
+            }
+        }
+    }
+
+    /** Key rect in the overlay's coordinates. */
+    private fun overlayRect(r: RectF): RectF {
+        val me = IntArray(2).also { getLocationInWindow(it) }
+        val ov = IntArray(2).also { overlay.getLocationInWindow(it) }
+        val dx = (me[0] - ov[0]).toFloat()
+        val dy = (me[1] - ov[1]).toFloat()
+        return RectF(r.left + gapH / 2 + dx, r.top + dy, r.right - gapH / 2 + dx, r.bottom + dy)
+    }
+
+    private fun overlayX(x: Float): Float {
+        val me = IntArray(2).also { getLocationInWindow(it) }
+        val ov = IntArray(2).also { overlay.getLocationInWindow(it) }
+        return x + me[0] - ov[0]
+    }
+
+    private fun overlayY(y: Float): Float {
+        val me = IntArray(2).also { getLocationInWindow(it) }
+        val ov = IntArray(2).also { overlay.getLocationInWindow(it) }
+        return y + me[1] - ov[1]
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                // A second finger lands: finish the first key now, so fast typing keeps its order.
+                pointers.values.filter { !it.popup && !it.cursorMode }.forEach { p -> release(p, commit = true) }
+                pointers.entries.removeAll { it.value.key == null }
+                val i = e.actionIndex
+                down(e.getPointerId(i), e.getX(i), e.getY(i))
+            }
+            MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) {
+                pointers[e.getPointerId(i)]?.let { move(it, e.getX(i), e.getY(i)) }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                val id = e.getPointerId(e.actionIndex)
+                pointers.remove(id)?.let { release(it, commit = true) }
+                invalidate()
+            }
+            MotionEvent.ACTION_CANCEL -> cancelAll()
+        }
+        return true
+    }
+
+    private fun down(id: Int, x: Float, y: Float) {
+        val key = keyAt(x, y) ?: return
+        val p = Pointer(key, x, y)
+        pointers[id] = p
+        listener?.onKeyDown(key.def)
+        when (key.def.type) {
+            KeyType.SHIFT -> { listener?.onAction(KeyType.SHIFT); p.consumed = true }
+            KeyType.DELETE -> {
+                listener?.onAction(KeyType.DELETE)
+                handler.postDelayed(p.repeat, 400)
+            }
+            KeyType.CHAR -> if (keyPreview) overlay.showPreview(overlayRect(key.rect), key.def.labelFor(shift != ShiftState.OFF))
+            else -> {}
+        }
+        handler.postDelayed(p.longPress, longPressMs)
+        invalidate()
+    }
+
+    private fun move(p: Pointer, x: Float, y: Float) {
+        val key = p.key ?: return
+        p.lastX = x
+        if (p.popup) { overlay.updatePopup(overlayX(x), overlayY(y)); return }
+        val dx = x - p.downX
+        when (key.def.type) {
+            KeyType.SPACE -> {
+                if (p.consumed) return
+                if (p.cursorMode) {
+                    val steps = ((x - p.cursorAnchor) / cursorStep).toInt()
+                    if (steps != 0) { listener?.onCursorMove(steps); p.cursorAnchor += steps * cursorStep }
+                } else if (abs(dx) > swipeThreshold) {
+                    handler.removeCallbacks(p.longPress)
+                    if (spaceSwipe) {
+                        listener?.onSpaceSwipe(if (dx > 0) 1 else -1)
+                        p.consumed = true
+                    } else if (spaceCursor) {
+                        p.cursorMode = true; p.cursorAnchor = x
+                    }
+                }
+            }
+            KeyType.DELETE -> if (deleteSwipe && dx < -swipeThreshold) {
+                handler.removeCallbacks(p.repeat)
+                handler.removeCallbacks(p.longPress)
+                p.consumed = true
+                val steps = ((-dx - swipeThreshold) / (swipeThreshold)).toInt() + 1
+                while (p.deleteSteps < steps) { listener?.onDeleteWord(); p.deleteSteps++ }
+            }
+            KeyType.CHAR -> {
+                // Sliding onto a neighbour types the neighbour instead, as on most keyboards.
+                val now = keyAt(x, y)
+                if (now != null && now != key && now.def.type == KeyType.CHAR && !p.longPressed) {
+                    handler.removeCallbacks(p.longPress)
+                    p.key = now
+                    handler.postDelayed(p.longPress, longPressMs)
+                    if (keyPreview) overlay.showPreview(overlayRect(now.rect), now.def.labelFor(shift != ShiftState.OFF))
+                    invalidate()
+                }
+            }
+            else -> {}
+        }
+    }
+
+    private fun onLongPress(p: Pointer) {
+        val key = p.key ?: return
+        if (p.consumed) return
+        p.longPressed = true
+        when (key.def.type) {
+            KeyType.CHAR -> {
+                val items = key.def.popupFor(shift != ShiftState.OFF)
+                if (items.isNotEmpty()) {
+                    p.popup = true
+                    overlay.showPopup(overlayRect(key.rect), items, overlayX(p.lastX))
+                }
+            }
+            KeyType.SPACE -> if (spaceCursor) { p.cursorMode = true; p.cursorAnchor = p.lastX }
+            KeyType.GLOBE -> { listener?.onGlobeLongPress(); p.consumed = true }
+            else -> {}
+        }
+    }
+
+    private fun release(p: Pointer, commit: Boolean) {
+        handler.removeCallbacks(p.longPress)
+        handler.removeCallbacks(p.repeat)
+        overlay.hidePreview()
+        val key = p.key
+        p.key = null
+        if (key == null) return
+        if (p.popup) {
+            val item = overlay.selectedPopupItem()
+            overlay.hidePopup()
+            if (commit && item != null) listener?.onText(item)
+            return
+        }
+        if (!commit || p.consumed || p.cursorMode) return
+        when (key.def.type) {
+            KeyType.CHAR -> listener?.onText(key.def.output(shift != ShiftState.OFF))
+            KeyType.SHIFT, KeyType.DELETE -> {}
+            else -> listener?.onAction(key.def.type)
+        }
+    }
+
+    fun cancelAll() {
+        pointers.values.forEach { release(it, commit = false) }
+        pointers.clear()
+        overlay.hidePreview()
+        overlay.hidePopup()
+        invalidate()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        cancelAll()
+    }
+}

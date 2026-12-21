@@ -1,0 +1,406 @@
+package io.github.devsahinur.keyboard.ime
+
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.inputmethodservice.InputMethodService
+import android.media.AudioManager
+import android.os.Build
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.text.InputType
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import io.github.devsahinur.keyboard.R
+import io.github.devsahinur.keyboard.bangla.BanglaText
+import io.github.devsahinur.keyboard.ime.layout.BuildOptions
+import io.github.devsahinur.keyboard.ime.layout.FieldKind
+import io.github.devsahinur.keyboard.ime.layout.KeyDef
+import io.github.devsahinur.keyboard.ime.layout.KeyType
+import io.github.devsahinur.keyboard.ime.layout.KeyboardBuilder
+import io.github.devsahinur.keyboard.ime.layout.KeyboardMode
+import io.github.devsahinur.keyboard.ime.layout.LayoutDef
+import io.github.devsahinur.keyboard.ime.layout.LayoutRepository
+import io.github.devsahinur.keyboard.ime.theme.KeyboardTheme
+import io.github.devsahinur.keyboard.ime.view.Candidate
+import io.github.devsahinur.keyboard.ime.view.CandidateBar
+import io.github.devsahinur.keyboard.ime.view.EnterStyle
+import io.github.devsahinur.keyboard.ime.view.KeyboardView
+import io.github.devsahinur.keyboard.ime.view.OverlayView
+import io.github.devsahinur.keyboard.ime.view.ShiftState
+import io.github.devsahinur.keyboard.settings.Prefs
+import io.github.devsahinur.keyboard.ui.MainActivity
+
+/**
+ * The keyboard itself. Android binds to this service when TypeNova is the chosen keyboard.
+ *
+ * It has no network access (the app declares no INTERNET permission), and in password
+ * or "no learning" fields it shows no suggestions and remembers nothing.
+ */
+class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBar.Listener {
+
+    private lateinit var prefs: Prefs
+    private lateinit var layouts: LayoutRepository
+
+    private lateinit var root: FrameLayout
+    private lateinit var column: LinearLayout
+    private lateinit var bar: CandidateBar
+    private lateinit var keyboardView: KeyboardView
+    private lateinit var overlay: OverlayView
+
+    private var layout: LayoutDef? = null
+    private var mode = KeyboardMode.ALPHA
+    private var field = FieldKind.TEXT
+    private var shift = ShiftState.OFF
+    private var lastShiftTap = 0L
+    private var lastSpaceTime = 0L
+
+    /** Password or no-learning field: no suggestions, no history, nothing saved. */
+    private var privateField = false
+    private var passwordField = false
+    private var enterAction = EditorInfo.IME_ACTION_NONE
+
+    override fun onCreate() {
+        super.onCreate()
+        prefs = Prefs(this)
+        layouts = LayoutRepository(this)
+    }
+
+    // ------------------------------------------------------------------ views
+
+    override fun onCreateInputView(): View {
+        overlay = OverlayView(this)
+        bar = CandidateBar(this).also { it.listener = this; it.privateLabel = getString(R.string.private_mode_bar) }
+        keyboardView = KeyboardView(this, overlay).also { it.listener = this }
+        column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(keyboardView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        root = FrameLayout(this).apply {
+            addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(this@KeyboardService.overlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            // The popups draw above the top row, into the suggestion bar; nothing is clipped.
+            clipChildren = false
+        }
+        // Keep the keys above the gesture bar on edge-to-edge devices.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets -> applyNavPadding(insets); insets }
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                v.rootWindowInsets?.let { applyNavPadding(WindowInsetsCompat.toWindowInsetsCompat(it, v)) }
+            }
+            override fun onViewDetachedFromWindow(v: View) {}
+        })
+        applySettings()
+        return root
+    }
+
+    private fun applyNavPadding(insets: WindowInsetsCompat) {
+        // The IME's own back / switch buttons are taller than the gesture-bar inset,
+        // so use whichever reaches higher.
+        val bottom = maxOf(
+            insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom,
+            insets.getInsets(WindowInsetsCompat.Type.tappableElement()).bottom,
+        )
+        if (root.paddingBottom != bottom) root.setPadding(0, 0, 0, bottom)
+    }
+
+    override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        readField(info)
+        root.post {
+            root.rootWindowInsets?.let { applyNavPadding(WindowInsetsCompat.toWindowInsetsCompat(it, root)) }
+        }
+        applySettings()
+        selectLayout()
+        mode = when (field) {
+            FieldKind.NUMBER, FieldKind.PHONE -> KeyboardMode.NUMPAD
+            else -> KeyboardMode.ALPHA
+        }
+        shift = ShiftState.OFF
+        rebuild()
+        updateAutoShift()
+        refreshSuggestions()
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        super.onFinishInputView(finishingInput)
+        if (::keyboardView.isInitialized) keyboardView.cancelAll()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::keyboardView.isInitialized) applySettings()
+    }
+
+    private fun readField(info: EditorInfo) {
+        val cls = info.inputType and InputType.TYPE_MASK_CLASS
+        val variation = info.inputType and InputType.TYPE_MASK_VARIATION
+        field = when {
+            cls == InputType.TYPE_CLASS_NUMBER -> FieldKind.NUMBER
+            cls == InputType.TYPE_CLASS_PHONE -> FieldKind.PHONE
+            cls == InputType.TYPE_CLASS_DATETIME -> FieldKind.NUMBER
+            variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS -> FieldKind.EMAIL
+            variation == InputType.TYPE_TEXT_VARIATION_URI -> FieldKind.URL
+            else -> FieldKind.TEXT
+        }
+        passwordField = (cls == InputType.TYPE_CLASS_TEXT && (
+            variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) ||
+            (cls == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+        val noLearning = info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
+        val noSuggestions = info.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS != 0
+        privateField = passwordField || noLearning
+        bar.privateMode = privateField
+        suggestionsAllowed = !privateField && !noSuggestions && field == FieldKind.TEXT
+
+        val noEnterAction = info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0
+        val multiLine = info.inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0
+        enterAction = if (noEnterAction) EditorInfo.IME_ACTION_NONE else info.imeOptions and EditorInfo.IME_MASK_ACTION
+        keyboardView.enterStyle = when {
+            noEnterAction || (multiLine && enterAction == EditorInfo.IME_ACTION_NONE) -> EnterStyle.ENTER
+            enterAction == EditorInfo.IME_ACTION_SEARCH -> EnterStyle.SEARCH
+            enterAction == EditorInfo.IME_ACTION_SEND -> EnterStyle.SEND
+            enterAction == EditorInfo.IME_ACTION_GO -> EnterStyle.GO
+            enterAction == EditorInfo.IME_ACTION_NEXT -> EnterStyle.NEXT
+            enterAction == EditorInfo.IME_ACTION_DONE -> EnterStyle.DONE
+            else -> EnterStyle.ENTER
+        }
+    }
+
+    private var suggestionsAllowed = true
+
+    private fun applySettings() {
+        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val theme = currentTheme(night)
+        keyboardView.theme = theme
+        bar.theme = theme
+        root.setBackgroundColor(theme.bg)
+        keyboardView.heightScale = prefs.heightPercent / 100f
+        keyboardView.gapScale = prefs.keyGapScale / 100f
+        keyboardView.keyRadiusDp = prefs.keyRadius.toFloat()
+        keyboardView.longPressMs = prefs.longPressMs.toLong()
+        keyboardView.keyPreview = prefs.keyPreview
+        keyboardView.spaceSwipe = prefs.spaceSwipeSwitch && enabledLayouts().size > 1
+        keyboardView.spaceCursor = prefs.spaceCursorMove
+        keyboardView.deleteSwipe = prefs.deleteSwipeWord
+        bar.toolbar = prefs.toolbar
+    }
+
+    private fun currentTheme(night: Boolean): KeyboardTheme {
+        val id = if (prefs.followSystemTheme && night) prefs.darkThemeId else prefs.themeId
+        return KeyboardTheme.preset(id) ?: KeyboardTheme.presets.first()
+    }
+
+    private fun enabledLayouts(): List<String> =
+        prefs.enabledLayouts.filter { layouts.get(it) != null }.ifEmpty { listOf("en_qwerty") }
+
+    private fun selectLayout() {
+        val enabled = enabledLayouts()
+        // Passwords are typed in English: a Bangla password field is almost never what an app expects.
+        val id = if (passwordField) "en_qwerty" else prefs.currentLayout.takeIf { it in enabled } ?: enabled.first()
+        layout = layouts.get(id) ?: layouts.get("en_qwerty")
+    }
+
+    private fun rebuild() {
+        val l = layout ?: return
+        val opt = BuildOptions(
+            numberRow = prefs.numberRow,
+            banglaDigits = prefs.banglaDigits,
+            showGlobe = prefs.showGlobe && enabledLayouts().size > 1 && !passwordField,
+            field = field,
+        )
+        keyboardView.keyboard = KeyboardBuilder.build(l, mode, opt)
+        keyboardView.spaceLabel = l.spaceLabel
+        keyboardView.spaceArrows = keyboardView.spaceSwipe && !passwordField
+        keyboardView.shift = shift
+    }
+
+    // ------------------------------------------------------------------ feedback
+
+    private val audio by lazy { getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    private val vibrator: Vibrator? by lazy {
+        if (Build.VERSION.SDK_INT >= 31) (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        else @Suppress("DEPRECATION") (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
+    }
+
+    override fun onKeyDown(key: KeyDef) {
+        if (prefs.keySound) {
+            val fx = when (key.type) {
+                KeyType.DELETE -> AudioManager.FX_KEYPRESS_DELETE
+                KeyType.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
+                KeyType.ENTER -> AudioManager.FX_KEYPRESS_RETURN
+                else -> AudioManager.FX_KEYPRESS_STANDARD
+            }
+            audio.playSoundEffect(fx, prefs.soundVolume)
+        }
+        if (prefs.vibrate) {
+            val ms = prefs.vibrateMs.toLong().coerceIn(1, 80)
+            runCatching { vibrator?.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)) }
+        }
+    }
+
+    // ------------------------------------------------------------------ key handling
+
+    override fun onText(text: String) {
+        val ic = currentInputConnection ?: return
+        val l = layout ?: return
+        var out = text
+        if (l.autoVowel && mode == KeyboardMode.ALPHA) {
+            val before = ic.getTextBeforeCursor(1, 0)?.lastOrNull()
+            out = BanglaText.resolveVowelSign(text, before)
+        }
+        ic.commitText(out, 1)
+        if (shift == ShiftState.ON) setShift(ShiftState.OFF)
+        afterEdit()
+    }
+
+    override fun onAction(type: KeyType) {
+        val ic = currentInputConnection
+        when (type) {
+            KeyType.SHIFT -> {
+                val now = SystemClock.uptimeMillis()
+                setShift(when (shift) {
+                    ShiftState.OFF -> ShiftState.ON
+                    ShiftState.ON -> if (now - lastShiftTap < 350) ShiftState.LOCKED else ShiftState.OFF
+                    ShiftState.LOCKED -> ShiftState.OFF
+                })
+                lastShiftTap = now
+            }
+            KeyType.DELETE -> {
+                ic ?: return
+                val selected = ic.getSelectedText(0)
+                if (!selected.isNullOrEmpty()) ic.commitText("", 1)
+                else sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                afterEdit()
+            }
+            KeyType.SPACE -> {
+                ic ?: return
+                val now = SystemClock.uptimeMillis()
+                val before = ic.getTextBeforeCursor(2, 0)
+                if (prefs.doubleSpacePeriod && now - lastSpaceTime < 600 && before != null && before.length == 2 &&
+                    before[1] == ' ' && BanglaText.isWordChar(before[0]) && mode == KeyboardMode.ALPHA
+                ) {
+                    ic.deleteSurroundingText(1, 0)
+                    ic.commitText(if (layout?.isBangla == true) "। " else ". ", 1)
+                    lastSpaceTime = 0
+                } else {
+                    ic.commitText(" ", 1)
+                    lastSpaceTime = now
+                }
+                afterEdit()
+            }
+            KeyType.ENTER -> {
+                ic ?: return
+                if (enterAction != EditorInfo.IME_ACTION_NONE && enterAction != EditorInfo.IME_ACTION_UNSPECIFIED) {
+                    ic.performEditorAction(enterAction)
+                } else sendKeyChar('\n')
+                afterEdit()
+            }
+            KeyType.SYMBOLS -> { mode = KeyboardMode.SYMBOLS; rebuild() }
+            KeyType.SYMBOLS_MORE -> { mode = KeyboardMode.SYMBOLS_MORE; rebuild() }
+            KeyType.ALPHA, KeyType.NUMPAD_ALPHA -> { mode = KeyboardMode.ALPHA; rebuild(); updateAutoShift() }
+            KeyType.GLOBE -> switchLayout(1)
+            KeyType.EMOJI -> onToolbar("emoji")
+            KeyType.CHAR -> {}
+        }
+    }
+
+    override fun onDeleteWord() {
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(64, 0)?.toString() ?: return
+        var i = before.length
+        while (i > 0 && before[i - 1].isWhitespace()) i--
+        while (i > 0 && BanglaText.isWordChar(before[i - 1])) i--
+        if (i == before.length && i > 0) i-- // a lone symbol
+        val n = before.length - i
+        if (n > 0) ic.deleteSurroundingText(n, 0)
+        afterEdit()
+    }
+
+    override fun onSpaceSwipe(direction: Int) = switchLayout(direction)
+
+    override fun onCursorMove(steps: Int) {
+        val code = if (steps > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+        repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(code) }
+    }
+
+    override fun onGlobeLongPress() {
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+    }
+
+    private fun switchLayout(direction: Int) {
+        val enabled = enabledLayouts()
+        if (enabled.size < 2) return
+        val idx = enabled.indexOf(layout?.id).coerceAtLeast(0)
+        val next = enabled[(idx + direction + enabled.size) % enabled.size]
+        prefs.currentLayout = next
+        layout = layouts.get(next)
+        mode = KeyboardMode.ALPHA
+        shift = ShiftState.OFF
+        rebuild()
+        updateAutoShift()
+        refreshSuggestions()
+    }
+
+    private fun setShift(s: ShiftState) {
+        shift = s
+        keyboardView.shift = s
+    }
+
+    private fun afterEdit() {
+        updateAutoShift()
+        refreshSuggestions()
+    }
+
+    /** Capital letter at the start of a sentence, for English when the field asks for it. */
+    private fun updateAutoShift() {
+        val l = layout ?: return
+        if (shift == ShiftState.LOCKED || l.shiftIsPage || l.isBangla || mode != KeyboardMode.ALPHA) return
+        if (!prefs.autoCapitalize) return
+        val ic = currentInputConnection ?: return
+        val info = currentInputEditorInfo ?: return
+        val caps = ic.getCursorCapsMode(info.inputType) != 0
+        setShift(if (caps) ShiftState.ON else ShiftState.OFF)
+    }
+
+    // ------------------------------------------------------------------ suggestions & toolbar
+
+    private fun refreshSuggestions() {
+        if (!::bar.isInitialized) return
+        if (!suggestionsAllowed || !prefs.suggestions) { bar.setCandidates(emptyList()); return }
+        bar.setCandidates(emptyList())
+    }
+
+    override fun onCandidate(c: Candidate) {
+        currentInputConnection?.commitText(c.text, 1)
+        afterEdit()
+    }
+
+    override fun onToolbar(item: String) {
+        when (item) {
+            "hide" -> requestHideSelf(0)
+            "numpad" -> { mode = if (mode == KeyboardMode.NUMPAD) KeyboardMode.ALPHA else KeyboardMode.NUMPAD; rebuild() }
+            "layouts" -> switchLayout(1)
+            else -> openApp(item)
+        }
+    }
+
+    private fun openApp(screen: String) {
+        startActivity(Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            putExtra(MainActivity.EXTRA_SCREEN, screen)
+        })
+    }
+}
