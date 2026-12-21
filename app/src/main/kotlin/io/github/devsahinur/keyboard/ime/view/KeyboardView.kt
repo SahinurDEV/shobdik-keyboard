@@ -82,10 +82,10 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         val wanted = 46 * dp * heightScale
         val m = resources.displayMetrics
         val landscape = m.widthPixels > m.heightPixels
-        val share = if (landscape) 0.50f else 0.40f
+        val share = if (landscape) 0.42f else 0.40f
         val rows = keyboard?.rows?.size ?: 4
         val budget = m.heightPixels * share - 2 * padTop - (rows - 1) * gapV
-        return minOf(wanted, budget / rows).coerceAtLeast(30 * dp)
+        return minOf(wanted, budget / rows).coerceAtLeast((if (landscape) 26 else 30) * dp)
     }
     /** 1.0 at the design size; text and icons follow the key size. */
     private val sizeScale get() = (rowHeight / (46 * dp)).coerceIn(0.7f, 1.3f)

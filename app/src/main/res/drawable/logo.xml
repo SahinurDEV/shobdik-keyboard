@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo mark for use inside the app: green tile, red sun, key bars. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp" android:height="72dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+    <path android:fillColor="#006A4E"
+        android:pathData="M16,0h40a16,16 0,0 1,16 16v40a16,16 0,0 1,-16 16h-40a16,16 0,0 1,-16 -16v-40a16,16 0,0 1,16 -16z" />
+    <path android:fillColor="#F42A41"
+        android:pathData="M34,36m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M23,29h22a2,2 0,0 1,0 4h-22a2,2 0,0 1,0 -4z M23,35h22a2,2 0,0 1,0 4h-22a2,2 0,0 1,0 -4z M27,41h14a2,2 0,0 1,0 4h-14a2,2 0,0 1,0 -4z" />
+</vector>

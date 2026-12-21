@@ -85,7 +85,7 @@ class CandidateBar(context: Context) : View(context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Slimmer in landscape, where height is scarce.
         val m = resources.displayMetrics
-        val h = if (m.widthPixels > m.heightPixels) 36 * dp else 44 * dp
+        val h = if (m.widthPixels > m.heightPixels) 32 * dp else 44 * dp
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), h.toInt())
     }
 

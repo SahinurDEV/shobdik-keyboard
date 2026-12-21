@@ -43,6 +43,7 @@ import io.github.devsahinur.keyboard.ime.view.KeyboardView
 import io.github.devsahinur.keyboard.ime.view.OverlayView
 import io.github.devsahinur.keyboard.ime.view.ShiftState
 import io.github.devsahinur.keyboard.settings.Prefs
+import io.github.devsahinur.keyboard.settings.ThemeStore
 import io.github.devsahinur.keyboard.ui.MainActivity
 
 /**
@@ -56,6 +57,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     private lateinit var prefs: Prefs
     private lateinit var layouts: LayoutRepository
     private lateinit var dicts: Dictionaries
+    private lateinit var themes: ThemeStore
 
     /** Latin letters of the phonetic word being typed; shown in Bangla as composing text. */
     private val composing = StringBuilder()
@@ -90,6 +92,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         prefs = Prefs(this)
         layouts = LayoutRepository(this)
         dicts = Dictionaries.get(this)
+        themes = ThemeStore(this)
     }
 
     private val isPhonetic get() = layout?.engine == Engine.PHONETIC && mode == KeyboardMode.ALPHA && !passwordField
@@ -144,6 +147,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        // Pick up layouts edited in the app since the keyboard last opened.
+        layouts.invalidate()
         readField(info)
         root.post {
             root.rootWindowInsets?.let { applyNavPadding(WindowInsetsCompat.toWindowInsetsCompat(it, root)) }
@@ -234,7 +239,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
 
     private fun currentTheme(night: Boolean): KeyboardTheme {
         val id = if (prefs.followSystemTheme && night) prefs.darkThemeId else prefs.themeId
-        return KeyboardTheme.preset(id) ?: KeyboardTheme.presets.first()
+        return themes.get(id) ?: KeyboardTheme.presets.first()
     }
 
     private fun enabledLayouts(): List<String> =

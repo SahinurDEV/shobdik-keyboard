@@ -17,7 +17,21 @@ class LayoutRepository(private val context: Context) {
     /** Built-in layout ids, in the order they appear in settings. */
     val builtInIds: List<String> = BUILT_IN
 
-    fun all(): List<LayoutDef> = BUILT_IN.mapNotNull { get(it) }
+    /** Built-in layouts first, then layouts you made yourself. */
+    fun all(): List<LayoutDef> = (BUILT_IN + userOnlyIds()).mapNotNull { get(it) }
+
+    private fun userOnlyIds(): List<String> =
+        userFiles().map { it.nameWithoutExtension }.filter { it !in BUILT_IN }.sorted()
+
+    fun isUserMade(id: String) = id !in BUILT_IN
+
+    /** A new layout of your own, starting as a copy of [from]. */
+    fun createCopy(from: LayoutDef, name: String): LayoutDef {
+        val id = "user_" + System.currentTimeMillis().toString(36)
+        val copy = from.copy(id = id, name = name, spaceLabel = name.take(12), beta = false, note = null)
+        saveUser(copy)
+        return copy
+    }
 
     fun get(id: String): LayoutDef? = cache.getOrPut(id) { loadUser(id) ?: loadBuiltIn(id) ?: return null }
 
@@ -30,6 +44,7 @@ class LayoutRepository(private val context: Context) {
         cache.remove(layout.id)
     }
 
+    /** For a built-in layout: back to the original. For your own layout: deletes it. */
     fun resetUser(id: String) {
         File(userDir, "$id.json").delete()
         cache.remove(id)

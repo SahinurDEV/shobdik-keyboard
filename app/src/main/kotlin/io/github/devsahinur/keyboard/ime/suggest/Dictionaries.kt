@@ -53,6 +53,13 @@ class Dictionaries private constructor(private val context: Context) {
         }
     }
 
+    /** Writes learned data now, on this thread (for backups). */
+    fun saveBlocking() {
+        lists.forEach { (lang, list) -> writeTsv(userFile(lang), list.userWords().mapValues { it.value.toString() }) }
+        writeTsv(choicesFile(), HashMap(choices))
+        dirty = false
+    }
+
     /** Forget everything learned. Built-in word lists stay. */
     fun clearLearned() {
         lists.values.forEach { it.setUserWords(emptyMap()) }
