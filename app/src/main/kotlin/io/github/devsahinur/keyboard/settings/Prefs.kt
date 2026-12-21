@@ -59,6 +59,11 @@ class Prefs(context: Context) {
         get() = sp.getString("toolbar", null)?.split(',')?.filter { it.isNotBlank() } ?: DEFAULT_TOOLBAR
         set(v) = sp.edit().putString("toolbar", v.joinToString(",")).apply()
 
+    /** Emoji used lately, newest first. */
+    var recentEmoji: List<String>
+        get() = sp.getString("recent_emoji", null)?.split('\u0001')?.filter { it.isNotEmpty() }.orEmpty()
+        set(v) = sp.edit().putString("recent_emoji", v.distinct().take(32).joinToString("\u0001")).apply()
+
     var onboardingDone by bool("onboarding_done", false)
 
     // ---- tiny delegates ----

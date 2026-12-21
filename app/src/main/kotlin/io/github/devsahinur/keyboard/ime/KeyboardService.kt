@@ -1,5 +1,7 @@
 package io.github.devsahinur.keyboard.ime
 
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -34,6 +36,10 @@ import io.github.devsahinur.keyboard.ime.layout.KeyboardBuilder
 import io.github.devsahinur.keyboard.ime.layout.KeyboardMode
 import io.github.devsahinur.keyboard.ime.layout.LayoutDef
 import io.github.devsahinur.keyboard.ime.layout.LayoutRepository
+import io.github.devsahinur.keyboard.ime.clip.ClipboardStore
+import io.github.devsahinur.keyboard.ime.panel.ClipboardPanel
+import io.github.devsahinur.keyboard.ime.panel.CursorPanel
+import io.github.devsahinur.keyboard.ime.panel.EmojiPanel
 import io.github.devsahinur.keyboard.ime.panel.LayoutsPanel
 import io.github.devsahinur.keyboard.ime.theme.KeyboardTheme
 import io.github.devsahinur.keyboard.ime.view.Candidate
@@ -93,6 +99,43 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         layouts = LayoutRepository(this)
         dicts = Dictionaries.get(this)
         themes = ThemeStore(this)
+        clips = ClipboardStore.get(this)
+        clipboard = getSystemService(ClipboardManager::class.java)
+        clipboard?.addPrimaryClipChangedListener(clipListener)
+    }
+
+    override fun onDestroy() {
+        clipboard?.removePrimaryClipChangedListener(clipListener)
+        dicts.saveBlocking()
+        super.onDestroy()
+    }
+
+    // ------------------------------------------------------------------ clipboard history
+
+    private lateinit var clips: ClipboardStore
+    private var clipboard: ClipboardManager? = null
+
+    /**
+     * Android lets only the keyboard in use read the clipboard. Text is kept only when history
+     * is on, the copy did not come from a password or private field, and the app did not mark
+     * it sensitive (Android 13+ "sensitive content", used by password managers and banking apps).
+     */
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
+        if (!prefs.clipboardHistory || privateField) return@OnPrimaryClipChangedListener
+        val clip = runCatching { clipboard?.primaryClip }.getOrNull() ?: return@OnPrimaryClipChangedListener
+        val desc = clip.description
+        val sensitive = desc?.extras?.getBoolean(EXTRA_IS_SENSITIVE) == true
+        if (sensitive || clip.itemCount == 0) return@OnPrimaryClipChangedListener
+        if (desc != null && !desc.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) && !desc.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML)) return@OnPrimaryClipChangedListener
+        val text = clip.getItemAt(0).text?.toString() ?: return@OnPrimaryClipChangedListener
+        clips.add(text)
+    }
+
+    private fun commitFromPanel(text: String) {
+        val ic = currentInputConnection ?: return
+        if (composing.isNotEmpty()) finishComposing()
+        ic.commitText(text, 1)
+        afterEdit()
     }
 
     private val isPhonetic get() = layout?.engine == Engine.PHONETIC && mode == KeyboardMode.ALPHA && !passwordField
@@ -399,6 +442,16 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
 
     override fun onSpaceSwipe(direction: Int) = switchLayout(direction)
 
+    private fun moveCursor(code: Int, select: Boolean) {
+        val ic = currentInputConnection ?: return
+        if (composing.isNotEmpty()) finishComposing()
+        if (code == KeyEvent.KEYCODE_DEL) { onAction(KeyType.DELETE); return }
+        val meta = if (select) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0
+        val t = SystemClock.uptimeMillis()
+        ic.sendKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0, meta))
+        ic.sendKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0, meta))
+    }
+
     override fun onCursorMove(steps: Int) {
         val code = if (steps > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
         repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(code) }
@@ -573,6 +626,23 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
                 },
                 getString(R.string.panel_layouts_title),
             )
+            "clipboard" -> showPanel(
+                ClipboardPanel(this, prefs, clips, keyboardView.theme) { commitFromPanel(it); closePanel() },
+                getString(R.string.panel_clipboard_title),
+            )
+            "emoji" -> showPanel(
+                EmojiPanel(this, prefs, keyboardView.theme,
+                    onEmoji = { commitFromPanel(it) },
+                    onDelete = { onAction(KeyType.DELETE) },
+                    onAbc = { closePanel() }),
+                getString(R.string.panel_emoji_title),
+            )
+            "cursor" -> showPanel(
+                CursorPanel(this, keyboardView.theme,
+                    onKey = { code, select -> moveCursor(code, select) },
+                    onMenu = { id -> if (composing.isNotEmpty()) finishComposing(); currentInputConnection?.performContextMenuAction(id) }),
+                getString(R.string.panel_cursor_title),
+            )
             "back" -> closePanel()
             else -> openApp(item)
         }
@@ -602,5 +672,10 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(MainActivity.EXTRA_SCREEN, screen)
         })
+    }
+
+    private companion object {
+        /** ClipDescription.EXTRA_IS_SENSITIVE (API 33), spelled out so older SDK stubs are not needed. */
+        const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
     }
 }

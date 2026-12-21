@@ -234,4 +234,21 @@
     <string name="backup_reset_sub">ইনস্টলের সময় যেমন ছিল</string>
     <string name="backup_reset_confirm">এতে আপনার সেটিংস, এডিট করা লেআউট, থিম, প্রোফাইল আর শেখা শব্দ মুছে যাবে। আর ফেরত আনা যাবে না। পরে লাগতে পারে মনে হলে আগে ব্যাকআপ সেভ করুন।</string>
     <string name="backup_reset_button">রিসেট</string>
+    <string name="panel_clipboard_title">ক্লিপবোর্ড</string>
+    <string name="panel_emoji_title">ইমোজি</string>
+    <string name="panel_cursor_title">কার্সর সরান</string>
+    <string name="clip_off">ক্লিপবোর্ড হিস্টোরি বন্ধ। TypeNova › প্রাইভেসি থেকে চালু করুন।</string>
+    <string name="clip_empty">যা কপি করবেন তা এখানে দেখাবে। পাসওয়ার্ড ফিল্ডের কিছুই রাখা হয় না।</string>
+    <string name="clip_clear">পিন করা ছাড়া সব মুছুন</string>
+    <string name="cd_pin">পিন করুন</string>
+    <string name="cd_unpin">পিন সরান</string>
+    <string name="cur_select_all">সব বাছুন</string>
+    <string name="cur_select">বাছাই</string>
+    <string name="cur_copy">কপি</string>
+    <string name="cur_cut">কাট</string>
+    <string name="cur_paste">পেস্ট</string>
+    <string name="emoji_recent">সাম্প্রতিক</string>
+    <string name="emoji_recent_empty">যে ইমোজি ব্যবহার করবেন তা এখানে দেখাবে।</string>
+    <string name="cd_back_to_keys">অক্ষরে ফিরে যান</string>
+    <string name="cd_delete">মুছুন</string>
 </resources>

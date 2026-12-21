@@ -96,6 +96,7 @@ object Backup {
         Prefs(context).sp.edit().clear().putBoolean("onboarding_done", true).apply()
         File(context.filesDir, "layouts").listFiles()?.forEach { it.delete() }
         File(context.filesDir, "themes.json").delete()
+        io.github.devsahinur.keyboard.ime.clip.ClipboardStore.get(context).clearAll()
         profileDir(context).listFiles()?.forEach { it.delete() }
         Dictionaries.get(context).clearLearned()
     }

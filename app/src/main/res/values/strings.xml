@@ -234,4 +234,21 @@
     <string name="backup_reset_sub">Back to how it was when installed</string>
     <string name="backup_reset_confirm">This deletes your settings, edited layouts, themes, profiles and learned words. It cannot be undone. Save a backup first if you may want them later.</string>
     <string name="backup_reset_button">Reset</string>
+    <string name="panel_clipboard_title">Clipboard</string>
+    <string name="panel_emoji_title">Emoji</string>
+    <string name="panel_cursor_title">Move cursor</string>
+    <string name="clip_off">Clipboard history is off. Turn it on in TypeNova › Privacy.</string>
+    <string name="clip_empty">Text you copy shows up here. Nothing from password fields is kept.</string>
+    <string name="clip_clear">Clear all except pinned</string>
+    <string name="cd_pin">Pin</string>
+    <string name="cd_unpin">Unpin</string>
+    <string name="cur_select_all">Select all</string>
+    <string name="cur_select">Select</string>
+    <string name="cur_copy">Copy</string>
+    <string name="cur_cut">Cut</string>
+    <string name="cur_paste">Paste</string>
+    <string name="emoji_recent">Recent</string>
+    <string name="emoji_recent_empty">Emoji you use will appear here.</string>
+    <string name="cd_back_to_keys">Back to letters</string>
+    <string name="cd_delete">Delete</string>
 </resources>
