@@ -102,12 +102,16 @@ fun layoutDescription(id: String): String = stringResource(
 @Composable
 fun LayoutsScreen(prefs: Prefs, onBack: () -> Unit, onEdit: (String) -> Unit) {
     ScreenScaffold(stringResource(R.string.screen_layouts), onBack) {
-        Column(Modifier.padding(horizontal = 20.dp)) {
-            Text(stringResource(R.string.layouts_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LayoutPicker(prefs, onEdit)
+        Group {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Text(stringResource(R.string.layouts_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LayoutPicker(prefs, onEdit)
+            }
         }
         SectionHeader(stringResource(R.string.section_switching))
-        SwitchRow(stringResource(R.string.set_space_swipe), rememberPref(prefs::spaceSwipeSwitch), stringResource(R.string.set_space_swipe_sub))
-        SwitchRow(stringResource(R.string.set_show_globe), rememberPref(prefs::showGlobe), stringResource(R.string.set_show_globe_sub))
+        Group {
+            SwitchRow(stringResource(R.string.set_space_swipe), rememberPref(prefs::spaceSwipeSwitch), stringResource(R.string.set_space_swipe_sub))
+            SwitchRow(stringResource(R.string.set_show_globe), rememberPref(prefs::showGlobe), stringResource(R.string.set_show_globe_sub))
+        }
     }
 }

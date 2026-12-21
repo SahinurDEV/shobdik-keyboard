@@ -40,4 +40,4 @@ managers and banking apps) is never added to the clipboard history.
 
 When you turn on any keyboard, Android warns that it may be able to collect everything you type.
 That is true of every keyboard app, which is why Android always asks. Shobdik's code is public
-so anyone can check what it does: https://github.com/SahinurDEV/typenova-keyboard
+so anyone can check what it does: https://github.com/SahinurDEV/shobdik-keyboard

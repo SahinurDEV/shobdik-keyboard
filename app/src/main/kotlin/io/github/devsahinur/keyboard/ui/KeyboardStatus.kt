@@ -11,7 +11,7 @@ import io.github.devsahinur.keyboard.ime.KeyboardService
 /** Is the keyboard turned on in system settings, and is it the keyboard in use? */
 object KeyboardStatus {
 
-    const val REPO_URL = "https://github.com/SahinurDEV/typenova-keyboard"
+    const val REPO_URL = "https://github.com/SahinurDEV/shobdik-keyboard"
 
     private fun id(context: Context) = ComponentName(context, KeyboardService::class.java)
 

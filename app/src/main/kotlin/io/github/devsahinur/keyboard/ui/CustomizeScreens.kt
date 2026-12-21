@@ -61,12 +61,14 @@ fun CustomizeScreen(go: (Route) -> Unit, onBack: () -> Unit) {
     var pickLayout by remember { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.screen_customize), onBack) {
         InfoCard(stringResource(R.string.custom_local_title), stringResource(R.string.custom_local_body), icon = R.drawable.ic_lock)
-        SettingRow(stringResource(R.string.custom_keys), stringResource(R.string.custom_keys_sub), R.drawable.ic_edit, onClick = { pickLayout = true })
-        SettingRow(stringResource(R.string.custom_toolbar), stringResource(R.string.custom_toolbar_sub), R.drawable.ic_drag, onClick = { go(Route.Toolbar) })
-        SettingRow(stringResource(R.string.screen_feel), stringResource(R.string.custom_feel_sub), R.drawable.ic_keyboard, onClick = { go(Route.Feel) })
-        SettingRow(stringResource(R.string.screen_gestures), stringResource(R.string.custom_gestures_sub), R.drawable.ic_gesture, onClick = { go(Route.Gestures) })
-        SettingRow(stringResource(R.string.theme_create), stringResource(R.string.custom_theme_sub), R.drawable.ic_palette, onClick = { go(Route.ThemeEditor(null)) })
-        SettingRow(stringResource(R.string.screen_backup), stringResource(R.string.custom_backup_sub), R.drawable.ic_backup, onClick = { go(Route.Backup) })
+        Group {
+            SettingRow(stringResource(R.string.custom_keys), stringResource(R.string.custom_keys_sub), R.drawable.ic_edit, onClick = { pickLayout = true })
+            SettingRow(stringResource(R.string.custom_toolbar), stringResource(R.string.custom_toolbar_sub), R.drawable.ic_drag, onClick = { go(Route.Toolbar) })
+            SettingRow(stringResource(R.string.screen_feel), stringResource(R.string.custom_feel_sub), R.drawable.ic_keyboard, onClick = { go(Route.Feel) })
+            SettingRow(stringResource(R.string.screen_gestures), stringResource(R.string.custom_gestures_sub), R.drawable.ic_gesture, onClick = { go(Route.Gestures) })
+            SettingRow(stringResource(R.string.theme_create), stringResource(R.string.custom_theme_sub), R.drawable.ic_palette, onClick = { go(Route.ThemeEditor(null)) })
+            SettingRow(stringResource(R.string.screen_backup), stringResource(R.string.custom_backup_sub), R.drawable.ic_backup, onClick = { go(Route.Backup) })
+        }
     }
     if (pickLayout) AlertDialog(
         onDismissRequest = { pickLayout = false },
@@ -327,28 +329,32 @@ fun BackupScreen(onBack: () -> Unit) {
     ScreenScaffold(stringResource(R.string.screen_backup), onBack) {
         InfoCard(stringResource(R.string.backup_card_title), stringResource(R.string.backup_card_body), icon = R.drawable.ic_backup)
         SectionHeader(stringResource(R.string.backup_file_section))
-        SettingRow(stringResource(R.string.backup_include_learned), stringResource(R.string.backup_include_learned_sub), onClick = { includeLearned = !includeLearned }) {
-            Switch(checked = includeLearned, onCheckedChange = { includeLearned = it })
-        }
-        SettingRow(stringResource(R.string.backup_export), stringResource(R.string.backup_export_sub), R.drawable.ic_backup,
-            onClick = { exportLauncher.launch("shobdik-backup.json") })
-        SettingRow(stringResource(R.string.backup_import), stringResource(R.string.backup_import_sub), R.drawable.ic_refresh,
-            onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) })
+        Group {
+            SettingRow(stringResource(R.string.backup_include_learned), stringResource(R.string.backup_include_learned_sub), onClick = { includeLearned = !includeLearned }) {
+                Switch(checked = includeLearned, onCheckedChange = { includeLearned = it })
+            }
+            SettingRow(stringResource(R.string.backup_export), stringResource(R.string.backup_export_sub), R.drawable.ic_backup,
+                onClick = { exportLauncher.launch("shobdik-backup.json") })
+            SettingRow(stringResource(R.string.backup_import), stringResource(R.string.backup_import_sub), R.drawable.ic_refresh,
+                onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) })
 
+        }
         SectionHeader(stringResource(R.string.backup_profiles_section))
         Text(stringResource(R.string.backup_profiles_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
-        profiles.forEach { p ->
-            SettingRow(p, null, R.drawable.ic_tune) {
-                TextButton(onClick = { Backup.applyProfile(context, p); Toast.makeText(context, doneMsg, Toast.LENGTH_SHORT).show() }) { Text(stringResource(R.string.backup_apply)) }
-                IconButton(onClick = { Backup.deleteProfile(context, p); profiles = Backup.profiles(context) }) {
-                    Icon(painterResource(R.drawable.ic_trash), stringResource(R.string.delete))
+        Group {
+            profiles.forEach { p ->
+                SettingRow(p, null, R.drawable.ic_tune) {
+                    TextButton(onClick = { Backup.applyProfile(context, p); Toast.makeText(context, doneMsg, Toast.LENGTH_SHORT).show() }) { Text(stringResource(R.string.backup_apply)) }
+                    IconButton(onClick = { Backup.deleteProfile(context, p); profiles = Backup.profiles(context) }) {
+                        Icon(painterResource(R.drawable.ic_trash), stringResource(R.string.delete))
+                    }
                 }
             }
-        }
-        SettingRow(stringResource(R.string.backup_save_profile), null, R.drawable.ic_add, onClick = { newProfile = "" })
+            SettingRow(stringResource(R.string.backup_save_profile), null, R.drawable.ic_add, onClick = { newProfile = "" })
 
-        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-        SettingRow(stringResource(R.string.backup_reset), stringResource(R.string.backup_reset_sub), R.drawable.ic_warning, onClick = { confirmReset = true })
+            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+            SettingRow(stringResource(R.string.backup_reset), stringResource(R.string.backup_reset_sub), R.drawable.ic_warning, onClick = { confirmReset = true })
+        }
     }
 
     pendingImport?.let { json ->

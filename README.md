@@ -4,8 +4,8 @@
 
 **A free, open-source Bangla and English keyboard for Android that works completely offline.**
 
-[![Release APK](https://github.com/SahinurDEV/typenova-keyboard/actions/workflows/release.yml/badge.svg)](https://github.com/SahinurDEV/typenova-keyboard/actions/workflows/release.yml)
-[![Latest release](https://img.shields.io/github/v/release/SahinurDEV/typenova-keyboard?include_prereleases&label=download)](https://github.com/SahinurDEV/typenova-keyboard/releases)
+[![Release APK](https://github.com/SahinurDEV/shobdik-keyboard/actions/workflows/release.yml/badge.svg)](https://github.com/SahinurDEV/shobdik-keyboard/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/SahinurDEV/shobdik-keyboard?include_prereleases&label=download)](https://github.com/SahinurDEV/shobdik-keyboard/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![No internet permission](https://img.shields.io/badge/internet%20permission-none-success)
@@ -77,7 +77,7 @@ gesture or 3-button navigation. The app is in English and Bangla.
 
 ## Download
 
-Get the APK from [**Releases**](https://github.com/SahinurDEV/typenova-keyboard/releases):
+Get the APK from [**Releases**](https://github.com/SahinurDEV/shobdik-keyboard/releases):
 
 - **Latest build** is rebuilt automatically after every change to `main`.
 - **Versioned releases** (`v1.0.0` and later) are stable builds.
@@ -103,8 +103,8 @@ is here so anyone can check. Full details are in [PRIVACY.md](PRIVACY.md).
 You need JDK 17 or newer and the Android SDK; Android Studio installs both.
 
 ```sh
-git clone https://github.com/SahinurDEV/typenova-keyboard.git
-cd typenova-keyboard
+git clone https://github.com/SahinurDEV/shobdik-keyboard.git
+cd shobdik-keyboard
 
 ./gradlew assembleDebug                        # → app/build/outputs/apk/debug/
 ./gradlew :core:bangla:test testDebugUnitTest  # unit tests
