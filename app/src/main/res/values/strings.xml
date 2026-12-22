@@ -248,6 +248,8 @@
     <string name="cur_cut">Cut</string>
     <string name="cur_paste">Paste</string>
     <string name="emoji_recent">Recent</string>
+    <string name="emoji_search">Search emoji</string>
+    <string name="emoji_search_hint">🔍 Type to search · tap here to go back</string>
     <string name="emoji_recent_empty">Emoji you use will appear here.</string>
     <string name="cd_back_to_keys">Back to letters</string>
     <string name="cd_delete">Delete</string>

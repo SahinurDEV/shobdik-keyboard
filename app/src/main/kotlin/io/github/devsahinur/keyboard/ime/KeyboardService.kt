@@ -41,6 +41,7 @@ import io.github.devsahinur.keyboard.ime.layout.LayoutRepository
 import io.github.devsahinur.keyboard.ime.clip.ClipboardStore
 import io.github.devsahinur.keyboard.ime.panel.ClipboardPanel
 import io.github.devsahinur.keyboard.ime.panel.CursorPanel
+import io.github.devsahinur.keyboard.ime.panel.EmojiData
 import io.github.devsahinur.keyboard.ime.panel.EmojiPanel
 import io.github.devsahinur.keyboard.ime.panel.LayoutsPanel
 import io.github.devsahinur.keyboard.ime.theme.KeyboardTheme
@@ -74,6 +75,12 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     private object RawTag
     private object NextTag
     private class KarTag(val sign: String)
+    private object SearchTag
+    private object EmojiTag
+
+    /** Set while typing an emoji search: the keys type into it, and the bar shows the results. */
+    private var emojiQuery: StringBuilder? = null
+    private var layoutBeforeSearch: LayoutDef? = null
 
     private lateinit var root: FrameLayout
     private lateinit var column: LinearLayout
@@ -102,6 +109,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         layouts = LayoutRepository(this)
         dicts = Dictionaries.get(this)
         dicts.preload("en", "bn")
+        // Reading every emoji and checking the font takes a moment; do it before the panel is opened.
+        Thread { EmojiData.groups(applicationContext) }.start()
         themes = ThemeStore(this)
         clips = ClipboardStore.get(this)
         clipboard = getSystemService(ClipboardManager::class.java)
@@ -217,6 +226,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        if (emojiQuery != null) endEmojiSearch(reopen = false)
         finishComposing()
         closePanel()
         dicts.save()
@@ -312,6 +322,13 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         )
         keyboardView.keyboard = KeyboardBuilder.build(l, mode, opt)
         keyboardView.spaceLabel = l.spaceLabel
+        enabledLayouts().let { ids ->
+            val i = ids.indexOf(l.id)
+            if (i >= 0 && ids.size > 1) {
+                keyboardView.spaceNext = layouts.get(ids[(i + 1) % ids.size])?.spaceLabel.orEmpty()
+                keyboardView.spacePrev = layouts.get(ids[(i - 1 + ids.size) % ids.size])?.spaceLabel.orEmpty()
+            }
+        }
         keyboardView.spaceArrows = keyboardView.spaceSwipe && !passwordField
         keyboardView.shift = shift
     }
@@ -343,6 +360,11 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     // ------------------------------------------------------------------ key handling
 
     override fun onText(text: String) {
+        emojiQuery?.let { q ->
+            if (text.all { it.isLetterOrDigit() || it == ' ' }) { q.append(text.lowercase()); showEmojiResults() }
+            if (shift == ShiftState.ON) setShift(ShiftState.OFF)
+            return
+        }
         val ic = currentInputConnection ?: return
         val l = layout ?: return
         lastCorrection = null
@@ -377,6 +399,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
                 lastShiftTap = now
             }
             KeyType.DELETE -> {
+                emojiQuery?.let { q -> if (q.isNotEmpty()) q.setLength(q.length - 1); showEmojiResults(); return }
                 ic ?: return
                 if (undoCorrection()) return
                 if (composing.isNotEmpty()) {
@@ -391,6 +414,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
                 afterEdit()
             }
             KeyType.SPACE -> {
+                emojiQuery?.let { q -> if (q.isNotEmpty() && !q.endsWith(" ")) q.append(' '); showEmojiResults(); return }
                 ic ?: return
                 if (composing.isNotEmpty()) {
                     commitComposing(null)
@@ -416,6 +440,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
                 afterEdit()
             }
             KeyType.ENTER -> {
+                if (emojiQuery != null) { endEmojiSearch(reopen = true); return }
                 ic ?: return
                 lastCorrection = null
                 if (composing.isNotEmpty()) commitComposing(null) else learnWordBeforeCursor()
@@ -473,6 +498,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     }
 
     private fun switchLayout(direction: Int) {
+        if (emojiQuery != null) { endEmojiSearch(reopen = false); return }
         val enabled = enabledLayouts()
         if (enabled.size < 2) return
         finishComposing()
@@ -498,13 +524,24 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     }
 
     /** Capital letter at the start of a sentence, for English when the field asks for it. */
+    private val CAP_FLAGS = InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_CAP_WORDS or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+
     private fun updateAutoShift() {
         val l = layout ?: return
         if (shift == ShiftState.LOCKED || l.shiftIsPage || l.isBangla || mode != KeyboardMode.ALPHA) return
         if (!prefs.autoCapitalize) return
         val ic = currentInputConnection ?: return
         val info = currentInputEditorInfo ?: return
-        val caps = ic.getCursorCapsMode(info.inputType) != 0
+        // Plain text fields that do not ask for capitals still get them at the start of a
+        // sentence, as on other Bangla keyboards. Emails, addresses and passwords never do.
+        val cls = info.inputType and InputType.TYPE_MASK_CLASS
+        val variation = info.inputType and InputType.TYPE_MASK_VARIATION
+        val plain = cls == InputType.TYPE_CLASS_TEXT && variation in setOf(
+            InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
+            InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, InputType.TYPE_TEXT_VARIATION_EMAIL_SUBJECT,
+        )
+        val flags = info.inputType or if (plain && info.inputType and CAP_FLAGS == 0) InputType.TYPE_TEXT_FLAG_CAP_SENTENCES else 0
+        val caps = ic.getCursorCapsMode(flags) != 0
         setShift(if (caps) ShiftState.ON else ShiftState.OFF)
     }
 
@@ -642,6 +679,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
 
     private fun refreshSuggestions() {
         if (!::bar.isInitialized) return
+        if (emojiQuery != null) { showEmojiResults(); return }
         if (composing.isNotEmpty()) return
         val l = layout
         if (l == null || !suggestionsAllowed || !prefs.suggestions || mode != KeyboardMode.ALPHA) { bar.setCandidates(emptyList()); return }
@@ -680,6 +718,12 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         val ic = currentInputConnection ?: return
         val tag = c.tag
         when {
+            tag === SearchTag -> { endEmojiSearch(reopen = true); return }
+            tag === EmojiTag -> {
+                commitFromPanel(c.text)
+                prefs.recentEmoji = listOf(c.text) + prefs.recentEmoji.filter { it != c.text }
+                return
+            }
             tag is KarTag -> {
                 ic.commitText(tag.sign, 1)
                 afterEdit(); return
@@ -715,14 +759,19 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
                 ClipboardPanel(this, prefs, clips, keyboardView.theme) { commitFromPanel(it); closePanel() },
                 getString(R.string.panel_clipboard_title),
             )
-            "emoji" -> showPanel(
+            "emoji" -> {
+                if (emojiQuery != null) endEmojiSearch(reopen = false)
+                showPanel(
                 EmojiPanel(this, prefs, keyboardView.theme,
                     onEmoji = { commitFromPanel(it) },
                     onDelete = { onAction(KeyType.DELETE) },
-                    onAbc = { closePanel() }),
+                    onAbc = { closePanel() },
+                    onSearch = { startEmojiSearch() },
+                    bangla = layout?.isBangla == true),
                 getString(R.string.panel_emoji_title),
                 fullHeight = true,
-            )
+                )
+            }
             "cursor" -> showPanel(
                 CursorPanel(this, keyboardView.theme,
                     onKey = { code, select -> moveCursor(code, select) },
@@ -733,6 +782,35 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
             "voice" -> startVoiceTyping()
             else -> openApp(item)
         }
+    }
+
+    /** Emoji search: the English keys type the search, and the results fill the bar. */
+    private fun startEmojiSearch() {
+        closePanel()
+        finishComposing()
+        emojiQuery = StringBuilder()
+        layoutBeforeSearch = layout
+        layouts.get("en_qwerty")?.let { layout = it }
+        mode = KeyboardMode.ALPHA
+        shift = ShiftState.OFF
+        rebuild()
+        showEmojiResults()
+    }
+
+    private fun endEmojiSearch(reopen: Boolean) {
+        emojiQuery = null
+        layoutBeforeSearch?.let { layout = it }
+        layoutBeforeSearch = null
+        rebuild()
+        refreshSuggestions()
+        if (reopen) onToolbar("emoji")
+    }
+
+    private fun showEmojiResults() {
+        val q = emojiQuery?.toString() ?: return
+        val results = if (q.isBlank()) prefs.recentEmoji else EmojiData.search(this, q)
+        val label = if (q.isEmpty()) getString(R.string.emoji_search_hint) else "🔍 $q"
+        bar.setCandidates(listOf(Candidate(label, primary = true, tag = SearchTag)) + results.map { Candidate(it, tag = EmojiTag) })
     }
 
     /** Hands over to the phone's voice typing keyboard (for example Google voice typing), if one is on. */

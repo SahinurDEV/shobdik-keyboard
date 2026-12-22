@@ -248,6 +248,8 @@
     <string name="cur_cut">কাট</string>
     <string name="cur_paste">পেস্ট</string>
     <string name="emoji_recent">সাম্প্রতিক</string>
+    <string name="emoji_search">ইমোজি খুঁজুন</string>
+    <string name="emoji_search_hint">🔍 ইংরেজিতে লিখে খুঁজুন · ফিরতে এখানে চাপুন</string>
     <string name="emoji_recent_empty">যে ইমোজি ব্যবহার করবেন তা এখানে দেখাবে।</string>
     <string name="cd_back_to_keys">অক্ষরে ফিরে যান</string>
     <string name="cd_delete">মুছুন</string>

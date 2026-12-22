@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -152,7 +153,7 @@ fun HomeScreen(prefs: Prefs, navigate: (Route) -> Unit) {
                 }
             }
 
-            var text by remember { mutableStateOf("") }
+            var text by rememberSaveable { mutableStateOf("") }
             TextField(
                 text, { text = it },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),

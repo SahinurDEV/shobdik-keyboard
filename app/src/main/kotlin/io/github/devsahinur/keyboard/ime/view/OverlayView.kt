@@ -7,6 +7,7 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
 import io.github.devsahinur.keyboard.ime.theme.KeyboardTheme
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -40,6 +41,12 @@ class OverlayView(context: Context) : View(context) {
         private set
 
     val isPopupShowing get() = popupRect != null
+
+    // Layout switch bubble above the space bar
+    private var switchRect: RectF? = null
+    private var switchFrom = ""
+    private var switchTo = ""
+    private var switchFraction = 0f
 
     init {
         isClickable = false
@@ -106,8 +113,51 @@ class OverlayView(context: Context) : View(context) {
         if (popupRect != null) { popupRect = null; popupSelected = -1; invalidate() }
     }
 
+    /**
+     * Shows which layout a space-bar swipe goes to: [from] slides out and [to] slides in
+     * as [fraction] goes from 0 to ±1. When it reaches ±1 only [to] is left.
+     */
+    fun showSwitch(spaceRect: RectF, from: String, to: String, fraction: Float) {
+        val w = spaceRect.width() * 0.9f
+        val h = spaceRect.height() * 1.05f
+        val top = (spaceRect.top - h - 10 * dp).coerceAtLeast(0f)
+        switchRect = RectF(spaceRect.centerX() - w / 2, top, spaceRect.centerX() + w / 2, top + h)
+        switchFrom = from
+        switchTo = to
+        switchFraction = fraction
+        invalidate()
+    }
+
+    fun hideSwitch() {
+        if (switchRect != null) { switchRect = null; invalidate() }
+    }
+
     override fun onDraw(canvas: Canvas) {
         val radius = 10 * dp
+        switchRect?.let { r ->
+            val f = abs(switchFraction).coerceIn(0f, 1f)
+            val pop = 0.92f + 0.08f * min(1f, f * 3)
+            canvas.save()
+            canvas.scale(pop, pop, r.centerX(), r.bottom)
+            shadowPaint.color = 0x33000000
+            canvas.drawRoundRect(r.left, r.top + 3 * dp, r.right, r.bottom + 3 * dp, r.height() / 2, r.height() / 2, shadowPaint)
+            bgPaint.color = theme.popup
+            canvas.drawRoundRect(r, r.height() / 2, r.height() / 2, bgPaint)
+            canvas.clipRect(r.left + r.height() / 3, r.top, r.right - r.height() / 3, r.bottom)
+            val shift = switchFraction * r.width()
+            textPaint.isFakeBoldText = true
+            textPaint.color = theme.keyText
+            textPaint.alpha = ((1 - f) * 255).toInt()
+            textPaint.textSize = fitSize(switchFrom, 20 * dp, r.width() * 0.8f)
+            drawCentered(canvas, switchFrom, r.centerX() + shift, r.centerY())
+            textPaint.color = theme.keyText
+            textPaint.alpha = (f * 255).toInt().coerceAtLeast(40)
+            textPaint.textSize = fitSize(switchTo, 20 * dp, r.width() * 0.8f)
+            drawCentered(canvas, switchTo, r.centerX() + shift - (if (switchFraction > 0) r.width() else -r.width()), r.centerY())
+            textPaint.alpha = 255
+            textPaint.isFakeBoldText = false
+            canvas.restore()
+        }
         shadowPaint.color = 0x33000000
         previewRect?.let { r ->
             canvas.drawRoundRect(r.left, r.top + 2 * dp, r.right, r.bottom + 2 * dp, radius, radius, shadowPaint)

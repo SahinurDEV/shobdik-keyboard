@@ -12,11 +12,23 @@ object AutoCorrect {
      * [maxRank] limits corrections to reasonably common words.
      */
     fun correct(typed: String, words: WordList, maxRank: Int = 15_000, allow: (String) -> Boolean = { true }): String? {
-        if (typed.length < 3 || typed.length > 20) return null
+        if (typed == "i") return "I"
+        if (typed.isEmpty() || typed.length > 20) return null
         if (typed.any { !it.isLetter() && it != '\'' }) return null
         // Names and acronyms: anything with a capital after the first letter is left alone.
         if (typed.drop(1).any { it.isUpperCase() }) return null
         val lower = typed.lowercase()
+        // A missing apostrophe is the commonest slip of all: dont → don't, im → I'm.
+        if ('\'' !in lower && lower.length in 2..8) {
+            for (i in 1 until lower.length) {
+                val c = lower.substring(0, i) + "'" + lower.substring(i)
+                val stored = listOf(c, c.replaceFirstChar { it.uppercaseChar() }).firstOrNull { (words.builtInRank(it) ?: Int.MAX_VALUE) <= 2_000 }
+                if (stored != null && allow(stored) && (lower !in words || (words.builtInRank(lower) ?: Int.MAX_VALUE) > 20_000)) {
+                    return if (typed.first().isUpperCase()) stored.replaceFirstChar { it.uppercaseChar() } else stored
+                }
+            }
+        }
+        if (typed.length < 3) return null
         if (lower in words || typed in words || lower.replaceFirstChar { it.uppercaseChar() } in words) return null
         var best: String? = null
         var bestScore = Int.MAX_VALUE

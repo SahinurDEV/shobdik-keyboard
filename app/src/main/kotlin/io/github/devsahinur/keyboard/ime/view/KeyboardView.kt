@@ -59,6 +59,14 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
     var spaceLabel = ""
         set(v) { field = v; invalidate() }
 
+    /** Space labels of the layouts a swipe left or right would switch to. */
+    var spacePrev = ""
+    var spaceNext = ""
+
+    /** How far the space label has been dragged while switching layouts, in pixels. */
+    private var spaceShift = 0f
+    private var spaceAnim: android.animation.ValueAnimator? = null
+
     /** Draw ‹ › around the space label when swiping can switch layouts. */
     var spaceArrows = false
         set(v) { field = v; invalidate() }
@@ -183,8 +191,23 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                 labelPaint.textSize = 16 * sp * sizeScale.coerceAtMost(1.15f)
                 val maxLabel = r.width() - 64 * dp
                 if (maxLabel > 0 && labelPaint.measureText(label) > maxLabel) labelPaint.textSize *= maxLabel / labelPaint.measureText(label)
-                drawText(canvas, label, r.centerX(), r.centerY())
-                if (spaceArrows && keyboard?.mode == KeyboardMode.ALPHA) {
+                if (spaceShift != 0f) {
+                    // Mid-swipe: this layout's name slides out as the next one slides in.
+                    val w = r.width()
+                    val f = (abs(spaceShift) / w).coerceIn(0f, 1f)
+                    val incoming = if (spaceShift > 0) spaceNext else spacePrev
+                    val base = labelPaint.textSize
+                    canvas.save()
+                    canvas.clipRect(r)
+                    labelPaint.alpha = ((1 - f) * 255).toInt()
+                    drawText(canvas, label, r.centerX() + spaceShift, r.centerY())
+                    labelPaint.textSize = base
+                    labelPaint.alpha = (f * 255).toInt().coerceAtLeast(60)
+                    drawText(canvas, incoming, r.centerX() + spaceShift - (if (spaceShift > 0) w else -w), r.centerY())
+                    labelPaint.alpha = 255
+                    canvas.restore()
+                } else drawText(canvas, label, r.centerX(), r.centerY())
+                if (spaceArrows && spaceShift == 0f && keyboard?.mode == KeyboardMode.ALPHA) {
                     // Small filled triangles either side of the label: ◂ English ▸
                     val half = labelPaint.measureText(label) / 2
                     val h = 9 * dp
@@ -258,6 +281,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         var popup = false
         var cursorMode = false
         var cursorAnchor = downX
+        var switching = false
         var deleteSteps = 0
         val longPress = Runnable { onLongPress(this) }
         val repeat = object : Runnable {
@@ -366,11 +390,13 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                 if (p.cursorMode) {
                     val steps = ((x - p.cursorAnchor) / cursorStep).toInt()
                     if (steps != 0) { listener?.onCursorMove(steps); p.cursorAnchor += steps * cursorStep }
+                } else if (p.switching) {
+                    showSwitch(key, (dx - (if (dx > 0) swipeThreshold else -swipeThreshold)).coerceIn(-key.rect.width(), key.rect.width()))
                 } else if (abs(dx) > swipeThreshold) {
                     handler.removeCallbacks(p.longPress)
                     if (spaceSwipe) {
-                        listener?.onSpaceSwipe(if (dx > 0) 1 else -1)
-                        p.consumed = true
+                        spaceAnim?.cancel()
+                        p.switching = true
                     } else if (spaceCursor) {
                         p.cursorMode = true; p.cursorAnchor = x
                     }
@@ -416,6 +442,42 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         }
     }
 
+    /** Drags the space label (and the bubble above it) to [shift] pixels. */
+    private fun showSwitch(key: Key, shift: Float) {
+        spaceShift = shift
+        val incoming = if (shift > 0) spaceNext else spacePrev
+        if (shift == 0f) overlay.hideSwitch()
+        else overlay.showSwitch(overlayRect(key.rect), spaceLabel, incoming, shift / key.rect.width())
+        invalidate()
+    }
+
+    /** Finishes a space-bar swipe: slides on to the next layout, or back if it was too short. */
+    private fun finishSwitch(key: Key, commit: Boolean) {
+        val w = key.rect.width()
+        val go = commit && abs(spaceShift) > w * 0.2f
+        val dir = if (spaceShift > 0) 1 else -1
+        val target = if (go) dir * w else 0f
+        spaceAnim?.cancel()
+        spaceAnim = android.animation.ValueAnimator.ofFloat(spaceShift, target).apply {
+            duration = if (go) 140 else 180
+            interpolator = android.view.animation.DecelerateInterpolator()
+            addUpdateListener { showSwitch(key, it.animatedValue as Float) }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    spaceShift = 0f
+                    if (go && !cancelled) listener?.onSpaceSwipe(dir)
+                    // Keep the new name above the space bar for a moment, then let it go.
+                    if (go && !cancelled) handler.postDelayed({ if (spaceShift == 0f) overlay.hideSwitch() }, 350)
+                    else overlay.hideSwitch()
+                    invalidate()
+                }
+            })
+            start()
+        }
+    }
+
     private fun release(p: Pointer, commit: Boolean) {
         handler.removeCallbacks(p.longPress)
         handler.removeCallbacks(p.repeat)
@@ -423,6 +485,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         val key = p.key
         p.key = null
         if (key == null) return
+        if (p.switching) { finishSwitch(key, commit); return }
         if (p.popup) {
             val item = overlay.selectedPopupItem()
             overlay.hidePopup()

@@ -1,53 +1,85 @@
 package io.github.devsahinur.keyboard.ime.panel
 
+import android.content.Context
 import android.graphics.Paint
 
 /**
- * Emoji by category, built from Unicode ranges and kept only when this phone's font can
- * draw them, so older phones never show empty boxes.
+ * Every emoji in Unicode's keyboard list (assets/emoji.txt, built from emoji-test.txt),
+ * grouped as on other keyboards. Skin-tone forms hang off their base emoji. Only emoji
+ * this phone's font can draw are kept, so older phones never show empty boxes.
  */
 object EmojiData {
-    class Category(val icon: String, val ranges: List<IntRange>, val extra: List<String> = emptyList())
+    class Emoji(val text: String, val name: String, val variants: List<String>)
+    class Group(val name: String, val icon: String, val items: List<Emoji>)
 
-    private val VS16 = "\uFE0F"
-
-    private val FLAGS = listOf(
-        "BD", "IN", "PK", "NP", "LK", "BT", "MV", "AF", "MM", "CN", "JP", "KR", "MY", "SG", "ID", "TH", "VN", "PH",
-        "SA", "AE", "QA", "KW", "OM", "BH", "TR", "IR", "IQ", "EG", "PS", "JO", "LB",
-        "GB", "US", "CA", "AU", "NZ", "IE", "DE", "FR", "IT", "ES", "PT", "NL", "BE", "SE", "NO", "DK", "FI", "PL", "RU", "UA",
-        "BR", "AR", "MX", "CO", "CL", "ZA", "NG", "KE", "MA", "DZ", "TN", "ET", "GH",
+    private val ICONS = mapOf(
+        "Smileys & Emotion" to "😀", "People & Body" to "👋", "Animals & Nature" to "🐶",
+        "Food & Drink" to "🍔", "Travel & Places" to "🚗", "Activities" to "⚽",
+        "Objects" to "💡", "Symbols" to "❤️", "Flags" to "🏳️",
     )
 
-    val categories = listOf(
-        Category("😀", listOf(0x1F600..0x1F64F, 0x1F910..0x1F92F, 0x1F970..0x1F97A, 0x1F9D0..0x1F9D0, 0x1FAE0..0x1FAE8)),
-        Category("👋", listOf(0x1F446..0x1F450, 0x1F466..0x1F487, 0x1F90C..0x1F90F, 0x1F918..0x1F91F, 0x1F930..0x1F93A, 0x1F9D1..0x1F9DF, 0x1FAF0..0x1FAF8)),
-        Category("❤", listOf(0x1F493..0x1F49F), listOf("❤", "🧡", "💛", "💚", "💙", "💜", "🤎", "🖤", "🤍", "🩷", "🩵", "🩶", "💔", "❣", "💋", "💯", "💢", "💥", "💫", "💦", "💨", "💬", "💭", "💤")),
-        Category("🐶", listOf(0x1F400..0x1F43F, 0x1F980..0x1F9AE, 0x1F330..0x1F344, 0x1F490..0x1F492, 0x1F300..0x1F320)),
-        Category("🍔", listOf(0x1F345..0x1F37F, 0x1F950..0x1F96F, 0x1F9C0..0x1F9CB, 0x1FAD0..0x1FADB)),
-        Category("⚽", listOf(0x1F380..0x1F3D3, 0x1F93C..0x1F94F, 0x1F3F8..0x1F3FF)),
-        Category("🚗", listOf(0x1F680..0x1F6FF, 0x1F3D4..0x1F3F0)),
-        Category("💡", listOf(0x1F4A0..0x1F4FF, 0x1F500..0x1F53D, 0x1F550..0x1F567, 0x1F9E0..0x1F9FF, 0x1FA70..0x1FAAF)),
-        Category("☀", listOf(0x2600..0x26FF, 0x2700..0x27BF)),
-        Category("🇧🇩", emptyList(), FLAGS.map(::flag)),
+    /** Emoji people use most, put first in search results. */
+    private val POPULAR = setOf(
+        "❤️", "😂", "🥰", "😍", "😊", "👍", "🙏", "😭", "🔥", "✨", "🎉", "💯", "😘", "🤣", "😁", "😢",
+        "😎", "🤔", "👏", "💔", "😡", "😴", "🥳", "🌹", "🌸", "🐱", "🐶", "☕", "🍕", "⚽", "🇧🇩",
     )
 
-    private val cache = HashMap<Int, List<String>>()
+    @Volatile private var loaded: List<Group>? = null
+    private var byText: Map<String, Emoji> = emptyMap()
 
-    fun emoji(index: Int): List<String> = cache.getOrPut(index) {
-        val paint = Paint()
-        val c = categories[index]
-        val fromRanges = c.ranges.flatMap { r ->
-            r.mapNotNull { cp ->
-                val s = String(Character.toChars(cp))
-                // Older symbols need the emoji variation selector to draw in colour.
-                val e = if (cp < 0x1F000) s + VS16 else s
-                e.takeIf { paint.hasGlyph(it) }
-            }
-        }
-        (c.extra.map { if (it.codePointAt(0) < 0x1F000 && !it.endsWith(VS16)) it + VS16 else it } + fromRanges)
-            .distinct().filter { paint.hasGlyph(it) }
+    fun groups(context: Context): List<Group> = loaded ?: synchronized(this) {
+        loaded ?: load(context).also { loaded = it }
     }
 
-    private fun flag(code: String) = code.uppercase().map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+    private fun load(context: Context): List<Group> {
+        val paint = Paint()
+        val out = ArrayList<Group>()
+        var name: String? = null
+        var items = ArrayList<Emoji>()
+        fun flush() { name?.let { if (items.isNotEmpty()) out += Group(it, ICONS[it] ?: items.first().text, items) } }
+        context.assets.open("emoji.txt").bufferedReader().useLines { lines ->
+            for (line in lines) {
+                if (line.isEmpty() || line.startsWith("#")) continue
+                if (line.startsWith("@")) { flush(); name = line.substring(1); items = ArrayList(); continue }
+                val parts = line.split('\t')
+                val e = parts[0]
+                if (!paint.hasGlyph(e)) continue
+                val variants = parts.getOrNull(2)?.split(' ')?.filter { it.isNotEmpty() && paint.hasGlyph(it) }.orEmpty()
+                items += Emoji(e, parts.getOrElse(1) { "" }, variants)
+            }
+        }
+        flush()
+        val map = HashMap<String, Emoji>()
+        for (g in out) for (e in g.items) { map[e.text] = e; for (v in e.variants) map.putIfAbsent(v, e) }
+        byText = map
+        return out
+    }
 
+    /** The emoji (with its skin tones) that [text] is, or a form of. */
+    fun find(text: String): Emoji? = byText[text]
+
+    /**
+     * Emoji whose name has a word starting with each word of [query]
+     * ("hea" finds hearts, "red heart" finds ❤️ first). Whole-word matches come first.
+     */
+    fun search(context: Context, query: String, limit: Int = 60): List<String> {
+        val words = query.lowercase().split(' ', '-', '_').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return emptyList()
+        val scored = ArrayList<Pair<Emoji, Int>>()
+        var order = 0
+        for (g in groups(context)) for (e in g.items) {
+            order++
+            val nameWords = e.name.lowercase().replace(":", "").replace(",", "").split(' ', '-')
+            var score = 0
+            var ok = true
+            for (w in words) {
+                val i = nameWords.indexOfFirst { it.startsWith(w) }
+                if (i < 0) { ok = false; break }
+                if (nameWords[i] == w) score -= 100
+                score += i * 10
+            }
+            if (ok) scored += e to (score + nameWords.size * 5 + order / 100 - (if (e.text in POPULAR) 60 else 0))
+        }
+        return scored.sortedBy { it.second }.take(limit).map { it.first.text }
+    }
 }

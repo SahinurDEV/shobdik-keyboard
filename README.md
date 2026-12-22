@@ -40,7 +40,7 @@ no account and no paid version, and every feature works offline.
 | | |
 |---|---|
 | **Layouts** | English (QWERTY), অভ্র ফোনেটিক, প্রভাত, জাতীয় (২০১৮), জাতীয়, সহজ (beta) |
-| **Switching** | Keep up to three layouts on and swipe the space bar (`‹ অভ্র ›`) to move between them. A globe key is optional. |
+| **Switching** | Keep up to three layouts on and swipe the space bar (`‹ অভ্র ›`) to move between them. The names slide across as you swipe, with a bubble above showing where you are going. A globe key is optional. |
 | **Phonetic** | Type `ami banglay gan gai` and get `আমি বাংলায় গান গাই`. The word list picks the likely spelling (`bhalo` → ভালো), and the keyboard remembers the spellings you choose. |
 | **Suggestions** | Completions from about 35,000 Bangla and 40,000 English words, plus words you type often. |
 | **Next word** | Learns which word you usually type next. This stays on your phone. |
@@ -52,8 +52,8 @@ no account and no paid version, and every feature works offline.
 
 - **Clipboard history.** Pin items and choose how long the rest are kept. It skips copies from
   password fields and copies an app marks sensitive.
-- **Emoji.** A full-height panel with category tabs along the top, recents, and ABC and delete
-  at the bottom. Only emoji your phone can draw are shown.
+- **Emoji.** Every emoji in Unicode 18.0 that your phone can draw, in a full-height panel. Swipe
+  sideways to move between categories, long-press for skin tones, and search by name.
 - **Cursor and selection keys.** Arrow keys, select, select all, copy, cut and paste.
 - **Voice typing.** Hands over to your phone's voice keyboard, for example Google voice typing.
 - **Gestures.** Slide on the space bar to move the cursor, swipe left on delete to delete a
@@ -226,6 +226,7 @@ Shobdik Keyboard is licensed under the [GNU GPL v3.0](LICENSE).
 - The word lists are built from [FrequencyWords](https://github.com/hermitdave/FrequencyWords)
   by Hermit Dave (CC BY-SA 4.0, from OpenSubtitles 2018), merged with words written for this
   project.
+- The emoji list and names come from Unicode's `emoji-test.txt` (Emoji 18.0, Unicode License v3).
 - Icons are Material Symbols (Apache 2.0).
 
 Shobdik is an independent project and is not affiliated with any other keyboard app.
