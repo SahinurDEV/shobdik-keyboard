@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Shobdik Keyboard</string>
-    <string name="subtype_bangla">Bangla</string>
-    <string name="subtype_english">English</string>
     <string name="private_mode_bar">Private field · nothing is saved</string>
     <string name="badge_beta">Beta</string>
     <string name="panel_layouts_title">Keyboard layouts · up to 3</string>

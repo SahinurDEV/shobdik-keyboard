@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">শব্দিক কিবোর্ড</string>
-    <string name="subtype_bangla">বাংলা</string>
-    <string name="subtype_english">ইংরেজি</string>
     <string name="private_mode_bar">প্রাইভেট ফিল্ড · কিছুই সেভ হবে না</string>
     <string name="badge_beta">বেটা</string>
     <string name="panel_layouts_title">কিবোর্ড লেআউট · সর্বোচ্চ ৩টি</string>
