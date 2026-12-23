@@ -42,8 +42,8 @@ no account and no paid version, and every feature works offline.
 | **Layouts** | English (QWERTY), অভ্র ফোনেটিক, প্রভাত, জাতীয় (২০১৮), জাতীয়, সহজ (beta) |
 | **Switching** | Keep up to three layouts on and swipe the space bar (`‹ অভ্র ›`) to move between them. The names slide across as you swipe, with a bubble above showing where you are going. A globe key is optional. |
 | **Phonetic** | Type `ami banglay gan gai` and get `আমি বাংলায় গান গাই`. The word list picks the likely spelling (`bhalo` → ভালো), and the keyboard remembers the spellings you choose. |
-| **Suggestions** | Completions from about 35,000 Bangla and 40,000 English words, plus words you type often. |
-| **Next word** | Learns which word you usually type next. This stays on your phone. |
+| **Suggestions** | Completions from about 35,000 Bangla and 40,000 English words, plus words you type often. Words that fit the sentence come first (`I want to s` → `see`), and in Avro the spelling that fits the sentence wins. |
+| **Next word** | Predicts the next word offline (`আমি তোমাকে` → `ভালোবাসি`, `I want to` → `go`) from a small built-in word-pair model, and learns which word you usually type next. Nothing leaves your phone. |
 | **Auto-correct** | Fixes small English typos when you press space (`teh` → the). Press backspace straight away to undo it. |
 | **Offensive words** | Kept out of suggestions unless you turn this off. |
 | **Long-press** | Symbols on the letters (`a` → @, `k` → (…), digits on the top row and accents on vowels. The small hint in each key's corner shows what a long-press types. |
@@ -163,8 +163,9 @@ app/src/main/
   kotlin/.../ui/        Companion app (Jetpack Compose): setup, settings, editors, backup
   kotlin/.../settings/  Preferences, theme store, backup and profiles
   assets/layouts/       Built-in layouts (JSON)
-  assets/dict/          Word lists (one word per line, most common first) and blocked words
+  assets/dict/          Word lists (one word per line, most common first), next-word models (*.ngram) and blocked words
 .github/workflows/      CI (build.yml) and CD (release.yml)
+tools/build_ngram.py    Builds the next-word models from Wikipedia and Tatoeba text
 ```
 
 ## Layout file format
@@ -226,6 +227,10 @@ Shobdik Keyboard is licensed under the [GNU GPL v3.0](LICENSE).
 - The word lists are built from [FrequencyWords](https://github.com/hermitdave/FrequencyWords)
   by Hermit Dave (CC BY-SA 4.0, from OpenSubtitles 2018), merged with words written for this
   project.
+- The next-word models (`assets/dict/*.ngram`, built with [`tools/build_ngram.py`](tools/build_ngram.py)) are
+  counted from [Wikipedia](https://www.wikipedia.org/) (Bangla and Simple English, CC BY-SA 4.0, via the
+  `wikimedia/wikipedia` 20231101 dataset) and [Tatoeba](https://tatoeba.org/) sentences (CC BY 2.0 FR).
+  They hold only which words follow which, limited to the word lists above.
 - The emoji list and names come from Unicode's `emoji-test.txt` (Emoji 18.0, Unicode License v3).
 - Icons are Material Symbols (Apache 2.0).
 

@@ -161,8 +161,12 @@
     <string name="set_clip_history">ক্লিপবোর্ড হিস্টোরি রাখো</string>
     <string name="set_clip_history_sub">যা কপি করেন, কিবোর্ডের ক্লিপবোর্ড প্যানেলে</string>
     <string name="set_clip_keep">কতক্ষণ রাখবে</string>
-    <string name="about_free_title">সবসময় ফ্রি</string>
-    <string name="about_free_body">শব্দিক-এর কোনো পেইড ভার্সন বা বিজ্ঞাপন নেই। এটা GPL-3.0 লাইসেন্সে খোলাখুলি বানানো হচ্ছে।</string>
+    <string name="about_free_title">ফ্রি ও ওপেন সোর্স</string>
+    <string name="about_free_body">শব্দিক ব্যবহার করা ফ্রি, কোনো বিজ্ঞাপন নেই। এটা GPL-3.0 লাইসেন্সে খোলাখুলি বানানো হচ্ছে।</string>
+    <string name="about_update">আপডেট আছে কিনা দেখুন</string>
+    <string name="about_update_sub">আপনার সংস্করণ %1$s। GitHub-এ নতুন রিলিজ খুলবে; সেখান থেকে APK নামিয়ে এটার ওপরেই ইনস্টল করুন।</string>
+    <string name="about_rate">শব্দিক-কে রেটিং দিন</string>
+    <string name="about_rate_sub">প্লে স্টোরে আপনার মতামত জানান</string>
     <string name="about_version">ভার্সন</string>
     <string name="about_source">সোর্স কোড</string>
     <string name="about_issue">সমস্যা জানান</string>

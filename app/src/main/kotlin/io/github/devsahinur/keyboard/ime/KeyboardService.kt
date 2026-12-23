@@ -28,6 +28,7 @@ import io.github.devsahinur.keyboard.R
 import io.github.devsahinur.keyboard.bangla.AutoCorrect
 import io.github.devsahinur.keyboard.bangla.BanglaText
 import io.github.devsahinur.keyboard.bangla.Phonetic
+import io.github.devsahinur.keyboard.bangla.NextWordModel
 import io.github.devsahinur.keyboard.bangla.PhoneticSuggester
 import io.github.devsahinur.keyboard.ime.layout.Engine
 import io.github.devsahinur.keyboard.ime.suggest.Dictionaries
@@ -556,7 +557,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         val ic = currentInputConnection ?: return
         val raw = composing.toString()
         val suggester = PhoneticSuggester(dicts.words("bn"), if (canLearn) dicts.choices else emptyMap())
-        val r = suggester.suggest(raw, useDictionary = prefs.phoneticDictionary && !privateField)
+        val context = if (prefs.phoneticDictionary && !privateField) predictions("bn") else emptyList()
+        val r = suggester.suggest(raw, useDictionary = prefs.phoneticDictionary && !privateField, context = context)
         phonetic = r
         ic.setComposingText(r.primary, 1)
         if (suggestionsAllowed && prefs.suggestions) {
@@ -637,6 +639,46 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         return t.substring(k, j) to cur
     }
 
+    /**
+     * Up to two words before the one being typed, from the same sentence, and whether they
+     * start it (text start or . ? ! । or a line break before them). A comma or other mark
+     * ends the context without starting a sentence.
+     */
+    private fun sentenceContext(): Pair<List<String>, Boolean> {
+        val t = currentInputConnection?.getTextBeforeCursor(120, 0)?.toString() ?: return emptyList<String>() to false
+        var i = t.length
+        while (i > 0 && BanglaText.isWordChar(t[i - 1])) i--
+        val words = ArrayList<String>(2)
+        while (words.size < 2) {
+            var j = i
+            while (j > 0 && t[j - 1] == ' ') j--
+            if (words.isNotEmpty() && i - j != 1) return words.reversed() to false // two spaces: a new thought
+            if (words.isEmpty() && i - j > 1) return emptyList<String>() to false
+            if (j == 0) return words.reversed() to (t.length < 120)
+            val c = t[j - 1]
+            if (!BanglaText.isWordChar(c)) return words.reversed() to (c in ".?!\n\u0964\u0965")
+            var k = j
+            while (k > 0 && BanglaText.isWordChar(t[k - 1])) k--
+            val w = t.substring(k, j)
+            if (w.any { it.isDigit() }) return words.reversed() to false
+            words += w
+            i = k
+        }
+        // Two words found; they start the sentence only if nothing but a sentence end comes before.
+        var j = i
+        while (j > 0 && t[j - 1] == ' ') j--
+        val start = j == 0 && t.length < 120 || j > 0 && t[j - 1] in ".?!\n\u0964\u0965"
+        return words.reversed() to start
+    }
+
+    /** Next-word guesses for the cursor position, from what was learned and the built-in model. */
+    private fun predictions(lang: String): List<String> {
+        if (!prefs.nextWord) return emptyList()
+        val (words, fromStart) = sentenceContext()
+        if (words.isEmpty()) return emptyList()
+        return dicts.predict(lang, words, fromStart).filter(::allowWord)
+    }
+
     /** Learns "this word follows that one" for next-word suggestions. */
     private fun learnNextBeforeCursor() {
         if (!canLearn || !suggestionsAllowed || !prefs.nextWord) return
@@ -697,14 +739,19 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         val word = wordBeforeCursor()
         if (word.isEmpty()) {
             // Right after a word and a space: what usually comes next.
-            val (prev, _) = lastTwoWords()
-            val next = if (prefs.nextWord && canLearn && prev.isNotEmpty()) dicts.nextFor(l.language, prev).filter(::allowWord) else emptyList()
-            bar.setCandidates(next.map { Candidate(it, tag = NextTag) })
+            val next = predictions(l.language).take(3)
+            // Gboard-style: the best guess in the middle.
+            val ordered = if (next.size == 3) listOf(next[1], next[0], next[2]) else next
+            bar.setCandidates(ordered.map { Candidate(it, tag = NextTag) })
             return
         }
         if (l.engine == Engine.PHONETIC && word.all { it.code < 128 }) { bar.setCandidates(emptyList()); return }
         val english = l.language == "en"
-        var list = dicts.words(l.language).complete(word, limit = 4, ignoreCase = english, allow = ::allowWord)
+        // Words that fit the sentence and start with what was typed come first.
+        val wordKey = NextWordModel.key(word)
+        val fitting = predictions(l.language).filter { NextWordModel.key(it).startsWith(wordKey) && NextWordModel.key(it) != wordKey }
+        var list = (fitting + dicts.words(l.language).complete(word, limit = 4, ignoreCase = english, allow = ::allowWord))
+            .distinctBy { NextWordModel.key(it) }
         if (english && word.first().isUpperCase()) list = list.map { it.replaceFirstChar(Char::uppercaseChar) }
         if (english) {
             // The bold middle word is exactly what space will leave: the auto-correction if there

@@ -157,6 +157,16 @@ fun AboutScreen(onBack: () -> Unit) {
         InfoCard(stringResource(R.string.about_free_title), stringResource(R.string.about_free_body), icon = R.drawable.ic_heart)
         Group {
             SettingRow(stringResource(R.string.about_version), BuildConfig.VERSION_NAME, R.drawable.ic_info)
+            if (BuildConfig.DISTRIBUTION == "play") {
+                // Play Store builds: Play updates the app, so ask for a rating instead.
+                SettingRow(stringResource(R.string.about_rate), stringResource(R.string.about_rate_sub), R.drawable.ic_star,
+                    onClick = { KeyboardStatus.openStorePage(context) })
+            } else {
+                // The keyboard has no internet permission, so it cannot check by itself:
+                // the latest release opens in the browser, where the version can be compared.
+                SettingRow(stringResource(R.string.about_update), stringResource(R.string.about_update_sub, BuildConfig.VERSION_NAME), R.drawable.ic_refresh,
+                    onClick = { KeyboardStatus.openUrl(context, KeyboardStatus.REPO_URL + "/releases/latest") })
+            }
             SettingRow(stringResource(R.string.about_source), KeyboardStatus.REPO_URL.removePrefix("https://"), R.drawable.ic_code,
                 onClick = { KeyboardStatus.openUrl(context, KeyboardStatus.REPO_URL) })
             SettingRow(stringResource(R.string.about_issue), stringResource(R.string.about_issue_sub), R.drawable.ic_bug,

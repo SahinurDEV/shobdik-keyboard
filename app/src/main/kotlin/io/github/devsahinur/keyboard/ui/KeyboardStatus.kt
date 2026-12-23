@@ -39,4 +39,11 @@ object KeyboardStatus {
     fun openUrl(context: Context, url: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
+
+    /** The app's Play Store page: in the Play Store app if there is one, else in the browser. */
+    fun openStorePage(context: Context) {
+        val id = context.packageName
+        val app = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(app) }.isFailure) openUrl(context, "https://play.google.com/store/apps/details?id=$id")
+    }
 }

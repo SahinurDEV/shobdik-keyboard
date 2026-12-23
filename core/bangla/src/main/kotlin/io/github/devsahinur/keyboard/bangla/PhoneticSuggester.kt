@@ -13,7 +13,11 @@ class PhoneticSuggester(
 ) {
     data class Result(val primary: String, val candidates: List<String>)
 
-    fun suggest(raw: String, useDictionary: Boolean = true, limit: Int = 6): Result {
+    /**
+     * [context] are the words likely to come next here (from [NextWordModel]), best first:
+     * among spellings the word list knows, one that fits the sentence goes first.
+     */
+    fun suggest(raw: String, useDictionary: Boolean = true, limit: Int = 6, context: List<String> = emptyList()): Result {
         val plain = Phonetic.convert(raw)
         val learned = choices[raw]
         if (!useDictionary) {
@@ -25,9 +29,16 @@ class PhoneticSuggester(
             .filter { it in words }
             .distinct()
             .sortedBy { words.score(it) }
-        // The most common known spelling wins ("bhalo" → ভালো over ভাল); unknown words stay as typed.
-        val primary = learned ?: known.firstOrNull() ?: plain
-        val completions = words.complete(plain, limit = 3)
+        val ctxKeys = context.map { NextWordModel.key(it) }
+        val fitting = known.minByOrNull { w -> ctxKeys.indexOf(NextWordModel.key(w)).let { if (it < 0) Int.MAX_VALUE else it } }
+            ?.takeIf { w -> NextWordModel.key(w) in ctxKeys }
+        // A spelling that fits the sentence wins, then the most common known spelling
+        // ("bhalo" → ভালো over ভাল); unknown words stay as typed.
+        val primary = learned ?: fitting ?: known.firstOrNull() ?: plain
+        // Completions that fit the sentence come before plain dictionary ones.
+        val plainKey = NextWordModel.key(plain)
+        val completions = (context.filter { NextWordModel.key(it).startsWith(plainKey) && NextWordModel.key(it) != plainKey } +
+            words.complete(plain, limit = 3)).distinctBy { NextWordModel.key(it) }.take(3)
         val list = (listOfNotNull(learned, primary, plain) + known + completions).distinct().take(limit)
         return Result(primary, list)
     }

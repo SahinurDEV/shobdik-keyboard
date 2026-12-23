@@ -37,6 +37,10 @@ android {
         targetSdk = 36
         versionCode = (findProperty("appVersionCode") as String?)?.toInt() ?: 1
         versionName = (findProperty("appVersionName") as String?) ?: "0.1.0"
+        // Where this build is published: "github" (the app links to new releases there) or
+        // "play" (Play Store updates it; the app offers rating instead). -Pdistribution=play
+        val distribution = (findProperty("distribution") as String?) ?: "github"
+        buildConfigField("String", "DISTRIBUTION", "\"$distribution\"")
     }
 
     signingConfigs {

@@ -161,8 +161,12 @@
     <string name="set_clip_history">Keep clipboard history</string>
     <string name="set_clip_history_sub">Text you copy, in the keyboard\'s clipboard panel</string>
     <string name="set_clip_keep">Keep for</string>
-    <string name="about_free_title">Free forever</string>
-    <string name="about_free_body">Shobdik has no paid version and no ads. It is built in the open under the GPL-3.0 licence.</string>
+    <string name="about_free_title">Free and open source</string>
+    <string name="about_free_body">Shobdik is free to use and has no ads. It is built in the open under the GPL-3.0 licence.</string>
+    <string name="about_update">Check for updates</string>
+    <string name="about_update_sub">You have %1$s. Opens the newest release on GitHub; install its APK over this one.</string>
+    <string name="about_rate">Rate Shobdik</string>
+    <string name="about_rate_sub">Tell others what you think on the Play Store</string>
     <string name="about_version">Version</string>
     <string name="about_source">Source code</string>
     <string name="about_issue">Report a problem</string>

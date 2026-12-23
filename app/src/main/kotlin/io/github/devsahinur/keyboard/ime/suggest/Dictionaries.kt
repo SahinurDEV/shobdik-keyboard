@@ -1,6 +1,7 @@
 package io.github.devsahinur.keyboard.ime.suggest
 
 import android.content.Context
+import io.github.devsahinur.keyboard.bangla.NextWordModel
 import io.github.devsahinur.keyboard.bangla.WordList
 import java.io.File
 import java.util.concurrent.Executors
@@ -43,7 +44,23 @@ class Dictionaries private constructor(private val context: Context) {
 
     /** Loads the word lists in the background so the first key press does not wait for them. */
     fun preload(vararg langs: String) {
-        io.execute { langs.forEach { words(it); nextMap(it) } }
+        io.execute { langs.forEach { words(it); nextMap(it); model(it) } }
+    }
+
+    private val models = HashMap<String, NextWordModel?>()
+
+    /**
+     * The built-in next-word model for [lang] (`dict/<lang>.ngram`), or null if there is none.
+     * It is read once into native memory, outside the Java heap.
+     */
+    @Synchronized
+    fun model(lang: String): NextWordModel? = models.getOrPut(lang) {
+        runCatching {
+            val bytes = context.assets.open("dict/$lang.ngram").use { it.readBytes() }
+            val buf = java.nio.ByteBuffer.allocateDirect(bytes.size).put(bytes)
+            buf.flip()
+            NextWordModel(buf)
+        }.getOrNull()
     }
 
     @Synchronized
@@ -82,6 +99,16 @@ class Dictionaries private constructor(private val context: Context) {
         // Keep each word's list short: drop the least used.
         if (m.size > 12) m.minByOrNull { it.value }?.let { m.remove(it.key) }
         dirty = true
+    }
+
+    /**
+     * What may come next: words the user typed after [previous]'s last word first, then the
+     * built-in model's guesses. [fromStart]: the words begin a sentence.
+     */
+    fun predict(lang: String, previous: List<String>, fromStart: Boolean, limit: Int = 16): List<String> {
+        val mine = previous.lastOrNull()?.let { nextFor(lang, it, limit = 3) }.orEmpty()
+        val model = model(lang)?.predict(previous, fromStart, limit).orEmpty()
+        return (mine + model).distinctBy { NextWordModel.key(it) }.take(limit)
     }
 
     /** Words the user has typed after [prev], most used first. */
