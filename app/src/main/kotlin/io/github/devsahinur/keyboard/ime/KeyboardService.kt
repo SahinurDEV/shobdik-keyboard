@@ -704,10 +704,23 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         }
         if (l.engine == Engine.PHONETIC && word.all { it.code < 128 }) { bar.setCandidates(emptyList()); return }
         val english = l.language == "en"
-        var list = dicts.words(l.language).complete(word, limit = 3, ignoreCase = english, allow = ::allowWord)
+        var list = dicts.words(l.language).complete(word, limit = 4, ignoreCase = english, allow = ::allowWord)
         if (english && word.first().isUpperCase()) list = list.map { it.replaceFirstChar(Char::uppercaseChar) }
-        if (english) AutoCorrect.alternative(word, dicts.words("en"), ::allowWord)?.let { alt ->
-            if (alt !in list) list = (listOf(alt) + list).take(3)
+        if (english) {
+            // The bold middle word is exactly what space will leave: the auto-correction if there
+            // is one, otherwise the word as typed. The others are completions and a likely fix,
+            // with the typed word kept on offer whenever space would change it.
+            val fix = if (prefs.autoCorrect) AutoCorrect.correct(word, dicts.words("en"), allow = ::allowWord) else null
+            val primary = fix ?: word
+            val alt = AutoCorrect.alternative(word, dicts.words("en"), ::allowWord)
+            val others = (listOfNotNull(if (fix != null) word else null) + list.take(2) + listOfNotNull(alt) + list.drop(2))
+                .distinct().filter { it != primary }.take(2)
+            val shown = when (others.size) {
+                2 -> listOf(others[0], primary, others[1])
+                else -> others + primary
+            }
+            bar.setCandidates(shown.map { Candidate(it, primary = it == primary) })
+            return
         }
         // Gboard-style: the best guess in the middle.
         val ordered = when (list.size) {
