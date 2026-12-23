@@ -137,6 +137,8 @@
     <string name="set_vibrate_ms">ভাইব্রেশনের মাত্রা</string>
     <string name="set_preview">চাপা অক্ষর বড় করে দেখাও</string>
     <string name="set_preview_sub">যে কী চাপছেন তার ওপরে একটা বাবল</string>
+    <string name="set_animations">অ্যানিমেশন</string>
+    <string name="set_animations_sub">কী, পপআপ আর প্যানেল মসৃণভাবে নড়বে</string>
     <string name="set_long_press">চেপে ধরার সময়</string>
     <string name="set_space_cursor">স্পেস ধরে রেখে কার্সর সরানো</string>
     <string name="set_space_cursor_sub">স্পেসবার চেপে ধরে আঙুল সরান</string>

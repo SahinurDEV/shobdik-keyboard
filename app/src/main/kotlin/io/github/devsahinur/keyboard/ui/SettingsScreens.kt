@@ -85,6 +85,7 @@ fun FeelScreen(prefs: Prefs, onBack: () -> Unit) {
                 SliderRow(stringResource(R.string.set_vibrate_ms), ms, 5..60, 5, { "$it ms" }) { ms = it }
             }
             SwitchRow(stringResource(R.string.set_preview), rememberPref(prefs::keyPreview), stringResource(R.string.set_preview_sub))
+            SwitchRow(stringResource(R.string.set_animations), rememberPref(prefs::animations), stringResource(R.string.set_animations_sub))
             var lp by rememberPref(prefs::longPressMs)
             SliderRow(stringResource(R.string.set_long_press), lp, 200..800, 50, { "$it ms" }) { lp = it }
         }

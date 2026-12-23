@@ -13,6 +13,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.text.InputType
+import android.view.animation.DecelerateInterpolator
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -289,6 +290,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         keyboardView.keyRadiusDp = prefs.keyRadius.toFloat()
         keyboardView.longPressMs = prefs.longPressMs.toLong()
         keyboardView.keyPreview = prefs.keyPreview
+        keyboardView.animations = prefs.animations
+        bar.animations = prefs.animations
         keyboardView.spaceSwipe = prefs.spaceSwipeSwitch && enabledLayouts().size > 1
         keyboardView.spaceCursor = prefs.spaceCursorMove
         keyboardView.deleteSwipe = prefs.deleteSwipeWord
@@ -862,7 +865,15 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         keyboardView.visibility = View.INVISIBLE
         panel = view
         bar.panelTitle = title
+        // The panel rises and fades in over the keys.
+        if (animationsOn()) {
+            view.alpha = 0f
+            view.translationY = 24 * resources.displayMetrics.density
+            view.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(DecelerateInterpolator(2f)).start()
+        }
     }
+
+    private fun animationsOn() = prefs.animations && android.animation.ValueAnimator.areAnimatorsEnabled()
 
     private fun closePanel() {
         val p = panel ?: return
@@ -871,6 +882,10 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         bar.visibility = View.VISIBLE
         keyboardView.visibility = View.VISIBLE
         bar.panelTitle = null
+        if (animationsOn() && isInputViewShown) {
+            keyboardView.alpha = 0f
+            keyboardView.animate().alpha(1f).setDuration(180).setInterpolator(DecelerateInterpolator()).start()
+        }
     }
 
     private fun openApp(screen: String) {

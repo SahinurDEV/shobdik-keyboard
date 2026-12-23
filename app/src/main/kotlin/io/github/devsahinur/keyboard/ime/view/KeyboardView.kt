@@ -9,6 +9,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import androidx.core.graphics.ColorUtils
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.content.ContextCompat
@@ -44,7 +46,12 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
     var listener: Listener? = null
 
     var keyboard: Keyboard? = null
-        set(v) { field = v; cancelAll(); requestLayout(); invalidate() }
+        set(v) {
+            field = v; cancelAll(); requestLayout()
+            // New letters (another layout, the number page, ...) fade and grow into place.
+            labelsAt = if (animOn) SystemClock.uptimeMillis() else 0L
+            invalidate()
+        }
 
     var theme: KeyboardTheme = KeyboardTheme.presets.first()
         set(v) { field = v; overlay.theme = v; invalidate() }
@@ -80,6 +87,19 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
     var spaceSwipe = true
     var spaceCursor = true
     var deleteSwipe = true
+    var animations = true
+        set(v) { field = v; overlay.animations = v }
+
+    /** Animations are also off when the phone's "remove animations" setting is on. */
+    private val animOn get() = animations && android.animation.ValueAnimator.areAnimatorsEnabled()
+
+    /** A finger on a key, kept after it lifts until the key has eased back. */
+    private class Press(val key: Key, val x: Float, val y: Float, val down: Long) {
+        var up = 0L
+        var peak = 0f
+    }
+    private val presses = ArrayList<Press>()
+    private var labelsAt = 0L
 
     private val dp = resources.displayMetrics.density
     private val sp = resources.displayMetrics.scaledDensity
@@ -107,6 +127,8 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.RIGHT; typeface = Typeface.DEFAULT_BOLD }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val clip = android.graphics.Path()
     private val triangle = android.graphics.Path()
     private val tmp = RectF()
 
@@ -139,11 +161,26 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
 
     // ---------------------------------------------------------------- drawing
 
+    /** How far [p] is pressed in, 0 to 1, at [now]. Eases in fast and out slowly. */
+    private fun pressAmount(p: Press, now: Long): Float {
+        val inF = ((now - p.down) / PRESS_IN_MS.toFloat()).coerceIn(0f, 1f)
+        if (p.up == 0L) return inF
+        if (p.peak == 0f) p.peak = maxOf(inF, 0.75f)
+        val out = ((now - p.up) / PRESS_OUT_MS.toFloat()).coerceIn(0f, 1f)
+        return p.peak * (1 - out) * (1 - out)
+    }
+
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(theme.bg)
         val kb = keyboard ?: return
         val radius = keyRadiusDp * dp
+        val now = SystemClock.uptimeMillis()
+        val anim = animOn
+        presses.removeAll { it.up != 0L && now - it.up > maxOf(PRESS_OUT_MS, RIPPLE_MS) }
         val pressedKeys = pointers.values.mapNotNull { it.key }.toSet()
+        val labelP = if (labelsAt == 0L) 1f else ((now - labelsAt) / LABELS_MS.toFloat()).coerceIn(0f, 1f)
+        contentAlpha = 1 - (1 - labelP) * (1 - labelP) * (1 - labelP)
+        var animating = labelP < 1f
         for (key in kb.keys) {
             val r = key.rect
             tmp.set(r.left + gapH / 2, r.top, r.right - gapH / 2, r.bottom)
@@ -159,11 +196,53 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                 keyPaint.color = theme.keyBorder
                 canvas.drawRoundRect(tmp.left, tmp.top + dp, tmp.right, tmp.bottom + dp, radius, radius, keyPaint)
             }
-            keyPaint.color = if (key in pressedKeys) theme.keyPressed else fill
+            val press = if (anim) presses.lastOrNull { it.key == key } else null
+            val amount = when {
+                press != null -> pressAmount(press, now)
+                !anim && key in pressedKeys -> 1f
+                else -> 0f
+            }
+            canvas.save()
+            if (press != null) {
+                animating = true
+                // The pressed key sinks a little, like a real keycap.
+                val s = 1 - 0.07f * amount
+                canvas.scale(s, s, tmp.centerX(), tmp.centerY())
+            }
+            keyPaint.color = if (amount > 0f) ColorUtils.blendARGB(fill, theme.keyPressed, amount) else fill
             canvas.drawRoundRect(tmp, radius, radius, keyPaint)
+            if (press != null) drawRipple(canvas, press, tmp, radius, now)
+            if (contentAlpha < 1f) {
+                val g = 0.82f + 0.18f * contentAlpha
+                canvas.scale(g, g, tmp.centerX(), tmp.centerY())
+            }
             drawKeyContent(canvas, key, tmp, text)
+            canvas.restore()
         }
+        contentAlpha = 1f
+        if (animating) postInvalidateOnAnimation()
     }
+
+    /** A soft circle that spreads from where the finger landed and fades, inside the key. */
+    private fun drawRipple(canvas: Canvas, p: Press, r: RectF, radius: Float, now: Long) {
+        val t = ((now - p.down) / RIPPLE_MS.toFloat()).coerceIn(0f, 1f)
+        val fade = if (p.up == 0L) 1f else 1 - ((now - p.up) / RIPPLE_MS.toFloat()).coerceIn(0f, 1f)
+        if (fade <= 0f) return
+        val grow = 1 - (1 - t) * (1 - t)
+        val reach = kotlin.math.hypot(r.width(), r.height())
+        ripplePaint.color = theme.keyText
+        ripplePaint.alpha = (34 * fade).toInt()
+        canvas.save()
+        clip.reset()
+        clip.addRoundRect(r, radius, radius, android.graphics.Path.Direction.CW)
+        canvas.clipPath(clip)
+        canvas.drawCircle(p.x.coerceIn(r.left, r.right), p.y.coerceIn(r.top, r.bottom), reach * (0.25f + 0.75f * grow), ripplePaint)
+        canvas.restore()
+    }
+
+    /** Multiplies label, hint and icon alpha while new labels fade in. */
+    private var contentAlpha = 1f
+    private fun Paint.faded() { alpha = (alpha * contentAlpha).toInt() }
 
     private fun drawKeyContent(canvas: Canvas, key: Key, r: RectF, color: Int) {
         val def = key.def
@@ -187,6 +266,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
             KeyType.SPACE -> {
                 val label = if (keyboard?.mode == KeyboardMode.NUMPAD) "␣" else spaceLabel
                 labelPaint.color = theme.hintText
+                labelPaint.faded()
                 labelPaint.typeface = Typeface.DEFAULT
                 labelPaint.textSize = 16 * sp * sizeScale.coerceAtMost(1.15f)
                 val maxLabel = r.width() - 64 * dp
@@ -205,6 +285,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                     labelPaint.alpha = (f * 255).toInt().coerceAtLeast(60)
                     drawText(canvas, incoming, r.centerX() + spaceShift - (if (spaceShift > 0) w else -w), r.centerY())
                     labelPaint.alpha = 255
+                    labelPaint.faded()
                     canvas.restore()
                 } else drawText(canvas, label, r.centerX(), r.centerY())
                 if (spaceArrows && spaceShift == 0f && keyboard?.mode == KeyboardMode.ALPHA) {
@@ -215,6 +296,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                     val gap = 14 * dp
                     val cy = r.centerY()
                     dotPaint.color = theme.hintText
+                    dotPaint.faded()
                     val lx = r.centerX() - half - gap
                     triangle.reset(); triangle.moveTo(lx - w, cy); triangle.lineTo(lx, cy - h / 2); triangle.lineTo(lx, cy + h / 2); triangle.close()
                     canvas.drawPath(triangle, dotPaint)
@@ -226,6 +308,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
             else -> {
                 val label = if (def.type == KeyType.CHAR) def.labelFor(shifted) else def.label ?: def.code
                 labelPaint.color = color
+                labelPaint.faded()
                 val bangla = label.any { it in '\u0980'..'\u09FF' }
                 // Latin letters and labels are bold, like printed keycaps; Bangla stays regular so it keeps its shape.
                 labelPaint.typeface = if (bangla) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
@@ -240,6 +323,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                 drawText(canvas, label, r.centerX(), r.centerY())
                 def.hint?.let { hint ->
                     hintPaint.color = theme.hintText
+                    hintPaint.faded()
                     hintPaint.textSize = 12 * sp * sizeScale.coerceAtMost(1.1f)
                     canvas.drawText(bareMark(hint), r.right - 5 * dp, r.top + 14 * sp * sizeScale.coerceAtMost(1.1f), hintPaint)
                 }
@@ -251,6 +335,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
 
     private fun drawMoreDots(canvas: Canvas, r: RectF) {
         dotPaint.color = theme.hintText
+        dotPaint.faded()
         val d = 1.3f * dp
         val y = r.bottom - 5 * dp
         val x = r.right - 6 * dp
@@ -269,6 +354,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         val t = (r.centerY() - size / 2).toInt()
         d.setBounds(l, t, l + size.toInt(), t + size.toInt())
         d.setTint(color)
+        d.alpha = (255 * contentAlpha).toInt()
         d.draw(canvas)
     }
 
@@ -365,6 +451,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         val key = keyAt(x, y) ?: return
         val p = Pointer(key, x, y)
         pointers[id] = p
+        pressStart(key, x, y)
         listener?.onKeyDown(key.def)
         when (key.def.type) {
             KeyType.SHIFT -> { listener?.onAction(KeyType.SHIFT); p.consumed = true }
@@ -414,6 +501,8 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                 val now = keyAt(x, y)
                 if (now != null && now != key && now.def.type == KeyType.CHAR && !p.longPressed) {
                     handler.removeCallbacks(p.longPress)
+                    pressEnd(key)
+                    pressStart(now, x, y)
                     p.key = now
                     handler.postDelayed(p.longPress, longPressMs)
                     if (keyPreview) overlay.showPreview(overlayRect(now.rect), now.def.labelFor(shift != ShiftState.OFF))
@@ -485,6 +574,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         val key = p.key
         p.key = null
         if (key == null) return
+        pressEnd(key)
         if (p.switching) { finishSwitch(key, commit); return }
         if (p.popup) {
             val item = overlay.selectedPopupItem()
@@ -500,6 +590,18 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         }
     }
 
+    private fun pressStart(key: Key, x: Float, y: Float) {
+        if (!animOn) return
+        presses.removeAll { it.key == key }
+        presses += Press(key, x, y, SystemClock.uptimeMillis())
+    }
+
+    private fun pressEnd(key: Key) {
+        val now = SystemClock.uptimeMillis()
+        presses.filter { it.key == key && it.up == 0L }.forEach { it.up = now }
+        if (presses.isNotEmpty()) postInvalidateOnAnimation()
+    }
+
     fun cancelAll() {
         pointers.values.forEach { release(it, commit = false) }
         pointers.clear()
@@ -513,6 +615,11 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         cancelAll()
     }
 }
+
+private const val PRESS_IN_MS = 60L
+private const val PRESS_OUT_MS = 200L
+private const val RIPPLE_MS = 320L
+private const val LABELS_MS = 220L
 
 /**
  * A vowel sign or other combining mark on its own is drawn by Android with a dotted circle (◌ি).

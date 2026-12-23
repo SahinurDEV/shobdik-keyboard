@@ -1,6 +1,8 @@
 package io.github.devsahinur.keyboard.ime.theme
 
+import android.content.Context
 import android.graphics.Color
+import android.os.Build
 import org.json.JSONObject
 
 /**
@@ -70,6 +72,9 @@ data class KeyboardTheme(
         ) = KeyboardTheme(id, name, c(bg), c(key), c(fn), c(accent), c(text), c(fnText), c(accentText), c(pressed), c(hint), c(suggest), c(divider), c(popup), c(border), dark)
 
         val presets: List<KeyboardTheme> = listOf(
+            // Modern: flat, borderless keys on a soft green-grey canvas, green enter key.
+            theme("modern_light", "Modern Light", false, "#eef2f0", "#ffffff", "#d9e3de", "#006a4e", "#18201c", "#2d3a33", "#ffffff", "#cbd8d1", "#7a8a82", "#18201c", "#d3ddd8", "#ffffff", "#eef2f0"),
+            theme("modern_dark", "Modern Dark", true, "#101513", "#252c29", "#1b2b24", "#5ccf9f", "#eef4f1", "#c8d6cf", "#00382a", "#3d4944", "#8a9a92", "#eef4f1", "#2a3330", "#323b37", "#101513"),
             // Classic: flat keys, bold labels, no accent colour on enter (the familiar Bangla-keyboard look).
             theme("classic_dark", "Classic Dark", true, "#000000", "#1c1c1e", "#1c1c1e", "#1c1c1e", "#ffffff", "#ffffff", "#ffffff", "#3a3a3c", "#8e8e93", "#ffffff", "#2c2c2e", "#2c2c2e", "#000000"),
             theme("classic_light", "Classic Light", false, "#d5d7dd", "#ffffff", "#b3b8c2", "#b3b8c2", "#111111", "#111111", "#111111", "#c2c6cf", "#7c808a", "#111111", "#b8bcc6", "#ffffff", "#9fa3ab"),
@@ -85,5 +90,29 @@ data class KeyboardTheme(
         )
 
         fun preset(id: String) = presets.firstOrNull { it.id == id }
+
+        /**
+         * "Material You" themes made from the phone's wallpaper colours (Android 12 and later).
+         * They are rebuilt every time the keyboard opens, so they follow a new wallpaper.
+         */
+        fun dynamic(context: Context): List<KeyboardTheme> {
+            if (Build.VERSION.SDK_INT < 31) return emptyList()
+            fun r(id: Int) = context.getColor(id)
+            val light = KeyboardTheme(
+                "you_light", "Material You", r(android.R.color.system_neutral1_100), r(android.R.color.system_neutral1_10),
+                r(android.R.color.system_accent2_100), r(android.R.color.system_accent1_600), r(android.R.color.system_neutral1_900),
+                r(android.R.color.system_accent2_800), r(android.R.color.system_accent1_0), r(android.R.color.system_accent2_200),
+                r(android.R.color.system_neutral2_500), r(android.R.color.system_neutral1_900), r(android.R.color.system_neutral2_200),
+                r(android.R.color.system_neutral1_10), r(android.R.color.system_neutral1_100), false,
+            )
+            val dark = KeyboardTheme(
+                "you_dark", "Material You Dark", r(android.R.color.system_neutral1_900), r(android.R.color.system_neutral1_800),
+                r(android.R.color.system_accent2_800), r(android.R.color.system_accent1_200), r(android.R.color.system_neutral1_50),
+                r(android.R.color.system_accent2_100), r(android.R.color.system_accent1_800), r(android.R.color.system_neutral2_600),
+                r(android.R.color.system_neutral2_400), r(android.R.color.system_neutral1_50), r(android.R.color.system_neutral2_700),
+                r(android.R.color.system_neutral1_700), r(android.R.color.system_neutral1_900), true,
+            )
+            return listOf(light, dark)
+        }
     }
 }

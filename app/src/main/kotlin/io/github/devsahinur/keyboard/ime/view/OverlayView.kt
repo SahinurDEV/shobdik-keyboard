@@ -21,6 +21,9 @@ class OverlayView(context: Context) : View(context) {
     var theme: KeyboardTheme = KeyboardTheme.presets.first()
         set(v) { field = v; invalidate() }
 
+    var animations = true
+    private val animOn get() = animations && android.animation.ValueAnimator.areAnimatorsEnabled()
+
     private val dp = resources.displayMetrics.density
 
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -30,6 +33,11 @@ class OverlayView(context: Context) : View(context) {
     // Press preview
     private var previewRect: RectF? = null
     private var previewText = ""
+    private var previewAt = 0L
+    // The last preview, fading out after the finger lifts.
+    private var ghostRect: RectF? = null
+    private var ghostText = ""
+    private var ghostAt = 0L
 
     // Long-press popup
     private var popupRect: RectF? = null
@@ -39,6 +47,10 @@ class OverlayView(context: Context) : View(context) {
     private var popupCellH = 0f
     var popupSelected = -1
         private set
+    private var popupAt = 0L
+    // Where the highlight is drawn now; it glides towards the selected cell.
+    private val highlight = RectF()
+    private var highlightAt = 0L
 
     val isPopupShowing get() = popupRect != null
 
@@ -70,11 +82,31 @@ class OverlayView(context: Context) : View(context) {
         val top = keyRect.top - h - 6 * dp
         previewRect = RectF(left, top, left + w, top + h)
         previewText = text
+        previewAt = now()
         invalidate()
     }
 
     fun hidePreview() {
-        if (previewRect != null) { previewRect = null; invalidate() }
+        val r = previewRect ?: return
+        if (animOn) { ghostRect = r; ghostText = previewText; ghostAt = now() }
+        previewRect = null
+        invalidate()
+    }
+
+    private fun now() = android.os.SystemClock.uptimeMillis()
+
+    /** 0 to 1 over [ms] since [start], eased out. */
+    private fun progress(start: Long, ms: Long): Float {
+        if (!animOn) return 1f
+        val t = ((now() - start) / ms.toFloat()).coerceIn(0f, 1f)
+        return 1 - (1 - t) * (1 - t)
+    }
+
+    /** A little overshoot, for things that pop up. */
+    private fun pop(start: Long, ms: Long): Float {
+        if (!animOn) return 1f
+        val t = ((now() - start) / ms.toFloat()).coerceIn(0f, 1f) - 1
+        return 1 + 2.2f * t * t * t + 1.2f * t * t
     }
 
     fun showPopup(keyRect: RectF, items: List<String>, fingerX: Float) {
@@ -92,6 +124,8 @@ class OverlayView(context: Context) : View(context) {
         left = left.coerceIn(2 * dp, max(2 * dp, width - w - 2 * dp))
         val top = max(0f, keyRect.top - h - 4 * dp)
         popupRect = RectF(left, top, left + w, top + h)
+        popupAt = now()
+        popupSelected = -1
         updatePopup(fingerX, keyRect.top)
     }
 
@@ -104,7 +138,22 @@ class OverlayView(context: Context) : View(context) {
         val rowFromTop = if (rows == 1) 0 else ((y - r.top) / popupCellH).toInt().coerceIn(0, rows - 1)
         val rowFromBottom = rows - 1 - rowFromTop
         val idx = min(rowFromBottom * popupCols + col, popupItems.size - 1)
-        if (idx != popupSelected) { popupSelected = idx; invalidate() }
+        if (idx != popupSelected) {
+            val first = popupSelected < 0
+            popupSelected = idx
+            val c = cellRect(idx)
+            if (first || !animOn) highlight.set(c)
+            highlightAt = now()
+            invalidate()
+        }
+    }
+
+    private fun cellRect(i: Int): RectF {
+        val r = popupRect ?: return RectF()
+        val rows = ceil(popupItems.size / popupCols.toDouble()).toInt()
+        val top = r.top + (rows - 1 - i / popupCols) * popupCellH
+        val left = r.left + (i % popupCols) * popupCellW
+        return RectF(left, top, left + popupCellW, top + popupCellH)
     }
 
     fun selectedPopupItem(): String? = popupItems.getOrNull(popupSelected)
@@ -133,7 +182,7 @@ class OverlayView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        val radius = 10 * dp
+        val radius = 12 * dp
         switchRect?.let { r ->
             val f = abs(switchFraction).coerceIn(0f, 1f)
             val pop = 0.92f + 0.08f * min(1f, f * 3)
@@ -158,34 +207,83 @@ class OverlayView(context: Context) : View(context) {
             textPaint.isFakeBoldText = false
             canvas.restore()
         }
-        shadowPaint.color = 0x33000000
+        var animating = false
+        ghostRect?.let { r ->
+            val t = progress(ghostAt, GHOST_MS)
+            if (t >= 1f) { ghostRect = null; return@let }
+            animating = true
+            canvas.save()
+            val s = 1 - 0.12f * t
+            canvas.scale(s, s, r.centerX(), r.bottom)
+            drawPreview(canvas, r, ghostText, ((1 - t) * 255).toInt(), radius)
+            canvas.restore()
+        }
         previewRect?.let { r ->
-            canvas.drawRoundRect(r.left, r.top + 2 * dp, r.right, r.bottom + 2 * dp, radius, radius, shadowPaint)
-            bgPaint.color = theme.popup
-            canvas.drawRoundRect(r, radius, radius, bgPaint)
-            textPaint.color = theme.keyText
-            textPaint.textSize = fitSize(previewText, 30 * dp, r.width() - 8 * dp)
-            drawCentered(canvas, previewText, r.centerX(), r.centerY())
+            val p = pop(previewAt, POP_MS)
+            if (now() - previewAt < POP_MS) animating = animOn
+            canvas.save()
+            // Grows out of the key, from its bottom edge.
+            val s = 0.6f + 0.4f * p
+            canvas.scale(s, s, r.centerX(), r.bottom + r.height() * 0.3f)
+            drawPreview(canvas, r, previewText, (255 * progress(previewAt, POP_MS / 2)).toInt(), radius)
+            canvas.restore()
         }
         popupRect?.let { r ->
+            val p = pop(popupAt, POPUP_MS)
+            val a = progress(popupAt, POPUP_MS / 2)
+            if (now() - popupAt < POPUP_MS) animating = animOn
+            canvas.save()
+            val s = 0.85f + 0.15f * p
+            canvas.scale(s, s, r.centerX(), r.bottom)
+            canvas.saveLayerAlpha(r.left - 4 * dp, r.top - 4 * dp, r.right + 4 * dp, r.bottom + 6 * dp, (255 * a).toInt())
+            shadowPaint.color = 0x33000000
             canvas.drawRoundRect(r.left, r.top + 2 * dp, r.right, r.bottom + 2 * dp, radius, radius, shadowPaint)
             bgPaint.color = theme.popup
             canvas.drawRoundRect(r, radius, radius, bgPaint)
-            val rows = ceil(popupItems.size / popupCols.toDouble()).toInt()
+            if (popupSelected >= 0) {
+                // The highlight glides to the cell under the finger.
+                val target = cellRect(popupSelected)
+                val k = if (animOn) progress(highlightAt, GLIDE_MS) else 1f
+                highlight.set(
+                    highlight.left + (target.left - highlight.left) * k, highlight.top + (target.top - highlight.top) * k,
+                    highlight.right + (target.right - highlight.right) * k, highlight.bottom + (target.bottom - highlight.bottom) * k,
+                )
+                if (k < 1f) animating = true
+                bgPaint.color = theme.keyAccent
+                canvas.drawRoundRect(highlight.left + 2 * dp, highlight.top + 2 * dp, highlight.right - 2 * dp, highlight.bottom - 2 * dp, 8 * dp, 8 * dp, bgPaint)
+            }
             popupItems.forEachIndexed { i, s ->
-                val rowFromBottom = i / popupCols
-                val col = i % popupCols
-                val top = r.top + (rows - 1 - rowFromBottom) * popupCellH
-                val cell = RectF(r.left + col * popupCellW, top, r.left + (col + 1) * popupCellW, top + popupCellH)
-                if (i == popupSelected) {
-                    bgPaint.color = theme.keyAccent
-                    canvas.drawRoundRect(cell.left + 2 * dp, cell.top + 2 * dp, cell.right - 2 * dp, cell.bottom - 2 * dp, 8 * dp, 8 * dp, bgPaint)
-                    textPaint.color = theme.keyAccentText
-                } else textPaint.color = theme.keyText
+                val cell = cellRect(i)
+                textPaint.color = if (i == popupSelected) theme.keyAccentText else theme.keyText
                 textPaint.textSize = fitSize(s, 22 * dp, popupCellW - 6 * dp)
                 drawCentered(canvas, s, cell.centerX(), cell.centerY())
             }
+            canvas.restore()
+            canvas.restore()
         }
+        if (animating) postInvalidateOnAnimation()
+    }
+
+    private fun drawPreview(canvas: Canvas, r: RectF, text: String, alpha: Int, radius: Float) {
+        shadowPaint.color = 0x33000000
+        shadowPaint.alpha = 0x33 * alpha / 255
+        canvas.drawRoundRect(r.left, r.top + 2 * dp, r.right, r.bottom + 2 * dp, radius, radius, shadowPaint)
+        bgPaint.color = theme.popup
+        bgPaint.alpha = alpha
+        canvas.drawRoundRect(r, radius, radius, bgPaint)
+        textPaint.color = theme.keyText
+        textPaint.alpha = alpha
+        textPaint.textSize = fitSize(text, 30 * dp, r.width() - 8 * dp)
+        drawCentered(canvas, text, r.centerX(), r.centerY())
+        bgPaint.alpha = 255
+        textPaint.alpha = 255
+    }
+
+    private companion object {
+        const val POP_MS = 110L
+        const val GHOST_MS = 120L
+        const val POPUP_MS = 160L
+        const val GLIDE_MS = 90L
     }
 
     private fun fitSize(s: String, max: Float, width: Float): Float {

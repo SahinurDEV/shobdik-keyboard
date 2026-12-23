@@ -115,12 +115,14 @@ private fun ThemeGrid(themes: List<KeyboardTheme>, selected: String, onPick: (St
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         // Two cards per row on phones, three or four on wider screens.
         val cols = when { maxWidth > 560.dp -> 4; maxWidth > 400.dp -> 3; else -> 2 }
-        val cardWidth = (maxWidth - 8.dp * (cols - 1)) / cols
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            themes.forEach { t ->
+        // Rows of equal-weight cards: a fixed card width can round past the row and wrap early.
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          themes.chunked(cols).forEach { rowThemes ->
+           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            rowThemes.forEach { t ->
                 val isSel = t.id == selected
                 Column(
-                    Modifier.width(cardWidth).clip(RoundedCornerShape(14.dp))
+                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
                         .border(if (isSel) 2.dp else 1.dp, if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
                         .clickable { onPick(t.id) }
                         .padding(8.dp),
@@ -136,6 +138,9 @@ private fun ThemeGrid(themes: List<KeyboardTheme>, selected: String, onPick: (St
                     }
                 }
             }
+            repeat(cols - rowThemes.size) { Spacer(Modifier.weight(1f)) }
+           }
+          }
         }
     }
 }
@@ -186,8 +191,8 @@ fun ThemeEditorScreen(prefs: Prefs, themeId: String?, onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!isNew) OutlinedButton(onClick = {
                 store.delete(theme.id)
-                if (prefs.themeId == theme.id) prefs.themeId = "classic_light"
-                if (prefs.darkThemeId == theme.id) prefs.darkThemeId = "classic_dark"
+                if (prefs.themeId == theme.id) prefs.themeId = "modern_light"
+                if (prefs.darkThemeId == theme.id) prefs.darkThemeId = "modern_dark"
                 onBack()
             }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.delete)) }
             Button(onClick = {

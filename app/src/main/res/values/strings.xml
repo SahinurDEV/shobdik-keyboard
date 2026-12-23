@@ -137,6 +137,8 @@
     <string name="set_vibrate_ms">Vibration strength</string>
     <string name="set_preview">Show pressed letter</string>
     <string name="set_preview_sub">A bubble above the key you press</string>
+    <string name="set_animations">Animations</string>
+    <string name="set_animations_sub">Keys, popups and panels move smoothly</string>
     <string name="set_long_press">Long-press delay</string>
     <string name="set_space_cursor">Hold space to move the cursor</string>
     <string name="set_space_cursor_sub">Hold the space bar, then slide</string>

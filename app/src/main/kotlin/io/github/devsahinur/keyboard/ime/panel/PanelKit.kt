@@ -15,7 +15,7 @@ internal class PanelKit(val context: Context, val theme: KeyboardTheme) {
     val dp = context.resources.displayMetrics.density
     fun px(v: Float) = (v * dp).toInt()
 
-    fun keyBackground(color: Int = theme.key, radius: Float = 8f) = RippleDrawable(
+    fun keyBackground(color: Int = theme.key, radius: Float = 12f) = RippleDrawable(
         ColorStateList.valueOf(ColorUtils.setAlphaComponent(theme.keyText, 40)),
         GradientDrawable().apply { cornerRadius = radius * dp; setColor(color) },
         null,

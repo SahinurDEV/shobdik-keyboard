@@ -49,6 +49,14 @@ class CandidateBar(context: Context) : View(context) {
     var panelTitle: String? = null
         set(v) { field = v; invalidate() }
 
+    var animations = true
+    private val animOn get() = animations && android.animation.ValueAnimator.areAnimatorsEnabled()
+
+    // What the strip shows (toolbar, suggestions, ...) and since when, to fade between them.
+    private var shownState = -1
+    private var stateAt = 0L
+    private var pressAt = 0L
+
     private var candidates: List<Candidate> = emptyList()
     private var cells: List<RectF> = emptyList()
     private var scrollX = 0f
@@ -116,12 +124,42 @@ class CandidateBar(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(theme.bg)
         val title = panelTitle
-        when {
-            title != null -> drawPanelHeader(canvas, title)
-            candidates.isNotEmpty() -> drawCandidates(canvas)
-            privateMode -> drawPrivate(canvas)
+        val state = when {
+            title != null -> 0
+            candidates.isNotEmpty() -> 1
+            privateMode -> 2
+            else -> 3
+        }
+        val now = android.os.SystemClock.uptimeMillis()
+        if (state != shownState) {
+            // The first draw just shows; later changes fade and rise into place.
+            stateAt = if (shownState == -1 || !animOn) 0L else now
+            shownState = state
+        }
+        val t = if (stateAt == 0L) 1f else ((now - stateAt) / FADE_MS.toFloat()).coerceIn(0f, 1f)
+        val e = 1 - (1 - t) * (1 - t)
+        canvas.save()
+        if (t < 1f) {
+            canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (255 * e).toInt())
+            canvas.translate(0f, (1 - e) * 8 * dp)
+        }
+        when (state) {
+            0 -> drawPanelHeader(canvas, title!!)
+            1 -> drawCandidates(canvas)
+            2 -> drawPrivate(canvas)
             else -> drawToolbar(canvas)
         }
+        if (t < 1f) canvas.restore()
+        canvas.restore()
+        val pressing = pressed >= 0 && animOn && now - pressAt < PRESS_MS
+        if (t < 1f || pressing) postInvalidateOnAnimation()
+    }
+
+    /** Pressed highlight grows from 70% to full size. */
+    private fun pressScale(): Float {
+        if (!animOn) return 1f
+        val t = ((android.os.SystemClock.uptimeMillis() - pressAt) / PRESS_MS.toFloat()).coerceIn(0f, 1f)
+        return 0.7f + 0.3f * (1 - (1 - t) * (1 - t))
     }
 
     private fun drawCandidates(canvas: Canvas) {
@@ -130,9 +168,18 @@ class CandidateBar(context: Context) : View(context) {
         linePaint.color = theme.divider
         cells.forEachIndexed { i, r ->
             val c = candidates[i]
+            if (c.primary) {
+                // The word space would type sits on a soft pill.
+                pressPaint.color = androidx.core.graphics.ColorUtils.blendARGB(theme.bg, theme.keyText, 0.07f)
+                val ph = r.height() - 12 * dp
+                canvas.drawRoundRect(r.left + 4 * dp, r.top + 6 * dp, r.right - 4 * dp, r.bottom - 6 * dp, ph / 2, ph / 2, pressPaint)
+            }
             if (i == pressed && !dragging) {
                 pressPaint.color = theme.keyPressed
-                canvas.drawRoundRect(r.left + 3 * dp, r.top + 5 * dp, r.right - 3 * dp, r.bottom - 5 * dp, 8 * dp, 8 * dp, pressPaint)
+                val s = pressScale()
+                val hw = (r.width() - 8 * dp) / 2 * s
+                val hh = (r.height() - 12 * dp) / 2 * s
+                canvas.drawRoundRect(r.centerX() - hw, r.centerY() - hh, r.centerX() + hw, r.centerY() + hh, hh, hh, pressPaint)
             }
             textPaint.color = theme.suggestText
             textPaint.typeface = if (c.primary) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -142,7 +189,7 @@ class CandidateBar(context: Context) : View(context) {
             if (w > maxW) textPaint.textSize *= maxW / w
             val fm = textPaint.fontMetrics
             canvas.drawText(c.text, r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2, textPaint)
-            if (i < cells.size - 1) canvas.drawRect(r.right - dp / 2, r.top + 12 * dp, r.right + dp / 2, r.bottom - 12 * dp, linePaint)
+            if (i < cells.size - 1 && !c.primary && !candidates[i + 1].primary) canvas.drawRect(r.right - dp / 2, r.top + 12 * dp, r.right + dp / 2, r.bottom - 12 * dp, linePaint)
         }
         canvas.restore()
         textPaint.typeface = Typeface.DEFAULT
@@ -171,7 +218,7 @@ class CandidateBar(context: Context) : View(context) {
             val r = toolbarCell(i)
             if (i == pressed) {
                 pressPaint.color = theme.keyPressed
-                val s = 36 * dp
+                val s = 38 * dp * pressScale()
                 canvas.drawRoundRect(r.centerX() - s / 2, r.centerY() - s / 2, r.centerX() + s / 2, r.centerY() + s / 2, s / 2, s / 2, pressPaint)
             }
             drawIcon(canvas, toolbarIcon(item), r.centerX(), r.centerY(), theme.keyFnText)
@@ -211,6 +258,7 @@ class CandidateBar(context: Context) : View(context) {
             MotionEvent.ACTION_DOWN -> {
                 downX = e.x; lastX = e.x; dragging = false; longPressed = false
                 pressed = indexAt(e.x)
+                pressAt = android.os.SystemClock.uptimeMillis()
                 if (panelTitle == null) postDelayed(longPress, 500)
                 invalidate()
             }
@@ -233,6 +281,11 @@ class CandidateBar(context: Context) : View(context) {
             MotionEvent.ACTION_CANCEL -> { removeCallbacks(longPress); pressed = -1; invalidate() }
         }
         return true
+    }
+
+    private companion object {
+        const val FADE_MS = 180L
+        const val PRESS_MS = 140L
     }
 
     private fun indexAt(x: Float): Int = when {
