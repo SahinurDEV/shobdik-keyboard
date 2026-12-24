@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.devsahinur.keyboard.BuildConfig
@@ -132,7 +133,8 @@ fun PrivacyScreen(prefs: Prefs, onBack: () -> Unit) {
             SwitchRow(stringResource(R.string.set_clip_history), history, stringResource(R.string.set_clip_history_sub))
             if (history.value) {
                 var hours by rememberPref(prefs::clipboardKeepHours)
-                SliderRow(stringResource(R.string.set_clip_keep), hours, 1..72, 1, { context.getString(R.string.hours, it) }) { hours = it }
+                val res = LocalResources.current
+                SliderRow(stringResource(R.string.set_clip_keep), hours, 1..72, 1, { res.getString(R.string.hours, it) }) { hours = it }
             }
         }
     }
