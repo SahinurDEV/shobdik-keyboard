@@ -142,6 +142,8 @@
     <string name="set_space_cursor_sub">স্পেসবার চেপে ধরে আঙুল সরান</string>
     <string name="set_delete_swipe">ডিলিট কী-তে বাঁয়ে সোয়াইপ</string>
     <string name="set_delete_swipe_sub">পুরো শব্দ মুছে দেয়</string>
+    <string name="set_shortcuts">\?১২৩ থেকে শর্টকাট</string>
+    <string name="set_shortcuts_sub">\?১২৩ থেকে আঙুল টেনে অক্ষরে নিন, Ctrl-এর মতো: A সব বাছাই, C কপি, X কাট, V পেস্ট, Z আনডু, Y রিডু</string>
     <string name="set_globe_long">গ্লোব কী ধরে রাখা</string>
     <string name="set_globe_long_sub">Android-এর কিবোর্ড বাছাইয়ের তালিকা খোলে</string>
     <string name="privacy_card_title">আপনার লেখা আপনার ফোনেই থাকে</string>
@@ -251,6 +253,8 @@
     <string name="cur_copy">কপি</string>
     <string name="cur_cut">কাট</string>
     <string name="cur_paste">পেস্ট</string>
+    <string name="cur_undo">আনডু</string>
+    <string name="cur_redo">রিডু</string>
     <string name="emoji_recent">সাম্প্রতিক</string>
     <string name="emoji_search">ইমোজি খুঁজুন</string>
     <string name="emoji_search_hint">🔍 ইংরেজিতে লিখে খুঁজুন · ফিরতে এখানে চাপুন</string>

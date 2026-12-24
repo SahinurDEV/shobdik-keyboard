@@ -56,6 +56,7 @@ class Prefs(context: Context) {
     var blockOffensive by bool("block_offensive", true)
 
     var deleteSwipeWord by bool("gesture_delete_swipe", true)
+    var symbolShortcuts by bool("gesture_symbol_shortcuts", true)
     var spaceCursorMove by bool("gesture_space_cursor", true)
     var swipeUpShift by bool("gesture_swipe_up_shift", false)
     var volumeCursor by bool("volume_cursor", false)

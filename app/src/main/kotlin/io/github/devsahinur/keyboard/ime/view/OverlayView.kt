@@ -75,7 +75,9 @@ class OverlayView(context: Context) : View(context) {
 
     /** [keyRect] is in this view's coordinates. */
     fun showPreview(keyRect: RectF, text: String) {
-        val w = max(keyRect.width() * 1.25f, 44 * dp)
+        // A word (a shortcut's name) gets a wider bubble instead of tiny text.
+        val textW = if (text.length > 2) { textPaint.textSize = WORD_SP * dp; textPaint.measureText(text) + 28 * dp } else 0f
+        val w = minOf(max(max(keyRect.width() * 1.25f, 44 * dp), textW), width - 4 * dp)
         val h = keyRect.height() * 1.3f
         var left = keyRect.centerX() - w / 2
         left = left.coerceIn(2 * dp, width - w - 2 * dp)
@@ -273,7 +275,7 @@ class OverlayView(context: Context) : View(context) {
         canvas.drawRoundRect(r, radius, radius, bgPaint)
         textPaint.color = theme.keyText
         textPaint.alpha = alpha
-        textPaint.textSize = fitSize(text, 30 * dp, r.width() - 8 * dp)
+        textPaint.textSize = fitSize(text, (if (text.length > 2) WORD_SP else 30f) * dp, r.width() - 8 * dp)
         drawCentered(canvas, text, r.centerX(), r.centerY())
         bgPaint.alpha = 255
         textPaint.alpha = 255
@@ -284,6 +286,7 @@ class OverlayView(context: Context) : View(context) {
         const val GHOST_MS = 120L
         const val POPUP_MS = 160L
         const val GLIDE_MS = 90L
+        const val WORD_SP = 20f
     }
 
     private fun fitSize(s: String, max: Float, width: Float): Float {

@@ -142,6 +142,8 @@
     <string name="set_space_cursor_sub">Hold the space bar, then slide</string>
     <string name="set_delete_swipe">Swipe left on delete</string>
     <string name="set_delete_swipe_sub">Deletes whole words</string>
+    <string name="set_shortcuts">Shortcuts from ?123</string>
+    <string name="set_shortcuts_sub">Slide from ?123 to a letter, like Ctrl: A select all, C copy, X cut, V paste, Z undo, Y redo</string>
     <string name="set_globe_long">Hold the globe key</string>
     <string name="set_globe_long_sub">Opens Android\'s keyboard chooser</string>
     <string name="privacy_card_title">What you type stays on your phone</string>
@@ -251,6 +253,8 @@
     <string name="cur_copy">Copy</string>
     <string name="cur_cut">Cut</string>
     <string name="cur_paste">Paste</string>
+    <string name="cur_undo">Undo</string>
+    <string name="cur_redo">Redo</string>
     <string name="emoji_recent">Recent</string>
     <string name="emoji_search">Search emoji</string>
     <string name="emoji_search_hint">🔍 Type to search · tap here to go back</string>

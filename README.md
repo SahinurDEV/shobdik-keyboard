@@ -58,6 +58,9 @@ no account and no paid version, and every feature works offline.
 - **Voice typing.** Hands over to your phone's voice keyboard, for example Google voice typing.
 - **Gestures.** Slide on the space bar to move the cursor, swipe left on delete to delete a
   whole word, and optionally use the volume keys to move the cursor.
+- **Shortcuts like Ctrl.** Slide from `?123` onto a letter: A select all, C copy, X cut, V paste,
+  Z undo, Y redo. On Bangla layouts they sit where the letters are on QWERTY.
+- **Fits the screen.** Keys grow on tall phones (52dp rows on an 800dp-tall screen, up to 64dp).
 
 ### Make it yours
 

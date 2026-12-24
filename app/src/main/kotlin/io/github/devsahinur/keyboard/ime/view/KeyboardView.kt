@@ -41,6 +41,7 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         fun onSpaceSwipe(direction: Int)
         fun onCursorMove(steps: Int)
         fun onGlobeLongPress()
+        fun onShortcut(action: Shortcut)
     }
 
     var listener: Listener? = null
@@ -87,6 +88,9 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
     var spaceSwipe = true
     var spaceCursor = true
     var deleteSwipe = true
+
+    /** Sliding from ?123 onto a letter runs that letter's Ctrl shortcut (see [Shortcut]). */
+    var symbolShortcuts = true
     var animations = true
         set(v) { field = v; overlay.animations = v }
 
@@ -108,9 +112,12 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
     // On short screens (landscape, small phones, split screen) the rows shrink so the
     // keys never take more than a fixed share of the screen height.
     private val rowHeight: Float get() {
-        val wanted = 52 * dp * heightScale
         val m = resources.displayMetrics
         val landscape = m.widthPixels > m.heightPixels
+        // Rows grow with the screen, so a tall phone gets keys of a comfortable size instead of a
+        // keyboard that looks squeezed at the bottom: 52dp on an 800dp-tall phone, up to 64dp.
+        val base = if (landscape) 52f else (m.heightPixels / dp * 0.064f).coerceIn(52f, 64f)
+        val wanted = base * dp * heightScale
         val share = if (landscape) 0.42f else 0.40f
         val rows = keyboard?.rows?.size ?: 4
         val budget = m.heightPixels * share - 2 * padTop - (rows - 1) * gapV
@@ -369,6 +376,10 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
         var cursorAnchor = downX
         var switching = false
         var deleteSteps = 0
+        /** The finger left ?123: release runs [shortcut], if any, instead of opening the symbols. */
+        var offKey = false
+        var shortcutKey: Key? = null
+        var shortcut: Shortcut? = null
         val longPress = Runnable { onLongPress(this) }
         val repeat = object : Runnable {
             override fun run() {
@@ -496,6 +507,23 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
                 val steps = ((-dx - swipeThreshold) / (swipeThreshold)).toInt() + 1
                 while (p.deleteSteps < steps) { listener?.onDeleteWord(); p.deleteSteps++ }
             }
+            KeyType.SYMBOLS -> if (symbolShortcuts) {
+                val now = keyAt(x, y)
+                p.offKey = now != key
+                val target = now?.takeIf { it != key && it.def.type == KeyType.CHAR }
+                val sc = target?.let(::shortcutFor)
+                if (sc == null) {
+                    if (p.shortcutKey != null) { pressEnd(p.shortcutKey!!); overlay.hidePreview(); invalidate() }
+                    p.shortcutKey = null; p.shortcut = null
+                } else if (target !== p.shortcutKey) {
+                    handler.removeCallbacks(p.longPress)
+                    p.shortcutKey?.let(::pressEnd)
+                    p.shortcutKey = target; p.shortcut = sc
+                    pressStart(target, x, y)
+                    overlay.showPreview(overlayRect(target.rect), context.getString(sc.label))
+                    invalidate()
+                }
+            }
             KeyType.CHAR -> {
                 // Sliding onto a neighbour types the neighbour instead, as on most keyboards.
                 val now = keyAt(x, y)
@@ -511,6 +539,31 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
             }
             else -> {}
         }
+    }
+
+    /**
+     * The Ctrl shortcut of [k], found by its Latin letter. On Bangla layouts the letter is
+     * the one at the same place on QWERTY, so the shortcuts sit where they do on a PC.
+     */
+    private fun shortcutFor(k: Key): Shortcut? {
+        val letter = latinLetter(k) ?: return null
+        return Shortcut.entries.firstOrNull { it.letter == letter }
+    }
+
+    private fun latinLetter(k: Key): Char? {
+        val c = k.def.code
+        if (c.length == 1 && c[0].lowercaseChar() in 'a'..'z') return c[0].lowercaseChar()
+        val kb = keyboard ?: return null
+        val letterRows = kb.rows
+            .map { row -> row.filter { it.def.type == KeyType.CHAR } }
+            .filter { row -> row.size >= 5 && row.none { it.def.code.firstOrNull()?.isDigit() == true } }
+            .takeLast(3)
+        val qwerty = QWERTY.takeLast(letterRows.size)
+        letterRows.forEachIndexed { r, row ->
+            val i = row.indexOf(k)
+            if (i >= 0) return qwerty[r].getOrNull(i)
+        }
+        return null
     }
 
     private fun onLongPress(p: Pointer) {
@@ -580,6 +633,11 @@ class KeyboardView(context: Context, private val overlay: OverlayView) : View(co
             val item = overlay.selectedPopupItem()
             overlay.hidePopup()
             if (commit && item != null) listener?.onText(item)
+            return
+        }
+        if (key.def.type == KeyType.SYMBOLS && p.offKey) {
+            p.shortcutKey?.let(::pressEnd)
+            if (commit) p.shortcut?.let { listener?.onShortcut(it) }
             return
         }
         if (!commit || p.consumed || p.cursorMode) return

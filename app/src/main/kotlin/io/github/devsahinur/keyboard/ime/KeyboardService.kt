@@ -53,6 +53,7 @@ import io.github.devsahinur.keyboard.ime.view.EnterStyle
 import io.github.devsahinur.keyboard.ime.view.KeyboardView
 import io.github.devsahinur.keyboard.ime.view.OverlayView
 import io.github.devsahinur.keyboard.ime.view.ShiftState
+import io.github.devsahinur.keyboard.ime.view.Shortcut
 import io.github.devsahinur.keyboard.settings.Prefs
 import io.github.devsahinur.keyboard.settings.ThemeStore
 import io.github.devsahinur.keyboard.ui.MainActivity
@@ -296,6 +297,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
         keyboardView.spaceSwipe = prefs.spaceSwipeSwitch && enabledLayouts().size > 1
         keyboardView.spaceCursor = prefs.spaceCursorMove
         keyboardView.deleteSwipe = prefs.deleteSwipeWord
+        keyboardView.symbolShortcuts = prefs.symbolShortcuts
         bar.toolbar = prefs.toolbar
     }
 
@@ -495,6 +497,28 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener, CandidateBa
     override fun onCursorMove(steps: Int) {
         val code = if (steps > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
         repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(code) }
+    }
+
+    override fun onShortcut(action: Shortcut) {
+        val ic = currentInputConnection ?: return
+        if (composing.isNotEmpty()) finishComposing()
+        when (action) {
+            Shortcut.SELECT_ALL -> ic.performContextMenuAction(android.R.id.selectAll)
+            Shortcut.COPY -> ic.performContextMenuAction(android.R.id.copy)
+            Shortcut.CUT -> ic.performContextMenuAction(android.R.id.cut)
+            Shortcut.PASTE -> ic.performContextMenuAction(android.R.id.paste)
+            // Text fields undo on Ctrl+Z and redo on Ctrl+Shift+Z, as on a PC keyboard.
+            Shortcut.UNDO -> sendCtrl(ic, KeyEvent.KEYCODE_Z, shift = false)
+            Shortcut.REDO -> sendCtrl(ic, KeyEvent.KEYCODE_Z, shift = true)
+        }
+    }
+
+    private fun sendCtrl(ic: android.view.inputmethod.InputConnection, code: Int, shift: Boolean) {
+        val meta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON or
+            (if (shift) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0)
+        val t = android.os.SystemClock.uptimeMillis()
+        ic.sendKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0, meta))
+        ic.sendKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0, meta))
     }
 
     override fun onGlobeLongPress() {

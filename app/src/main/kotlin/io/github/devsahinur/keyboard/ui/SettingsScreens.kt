@@ -99,6 +99,7 @@ fun GesturesScreen(prefs: Prefs, onBack: () -> Unit) {
             SwitchRow(stringResource(R.string.set_space_swipe), rememberPref(prefs::spaceSwipeSwitch), stringResource(R.string.set_space_swipe_sub))
             SwitchRow(stringResource(R.string.set_space_cursor), rememberPref(prefs::spaceCursorMove), stringResource(R.string.set_space_cursor_sub))
             SwitchRow(stringResource(R.string.set_delete_swipe), rememberPref(prefs::deleteSwipeWord), stringResource(R.string.set_delete_swipe_sub))
+            SwitchRow(stringResource(R.string.set_shortcuts), rememberPref(prefs::symbolShortcuts), stringResource(R.string.set_shortcuts_sub))
             SwitchRow(stringResource(R.string.set_volume_cursor), rememberPref(prefs::volumeCursor), stringResource(R.string.set_volume_cursor_sub))
             SettingRow(stringResource(R.string.set_globe_long), stringResource(R.string.set_globe_long_sub), R.drawable.ic_globe)
         }
