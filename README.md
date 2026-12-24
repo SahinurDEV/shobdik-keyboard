@@ -10,9 +10,9 @@
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
 ![No internet permission](https://img.shields.io/badge/internet%20permission-none-success)
 
-<img src="docs/screenshots/phonetic.png" width="240" alt="Avro phonetic typing with Bangla suggestions">
-<img src="docs/screenshots/jatiyo.png" width="240" alt="Jatiyo layout with shift characters shown on the keys">
-<img src="docs/screenshots/settings.png" width="240" alt="Home screen with setup status and settings tiles">
+<img src="docs/screenshots/next-word.png" width="240" alt="Avro phonetic typing: after তুমি কেমন the keyboard suggests আছো">
+<img src="docs/screenshots/emoji.png" width="240" alt="Emoji panel with categories and search">
+<img src="docs/screenshots/themes.png" width="240" alt="Theme picker with Material You, Modern and Classic themes">
 
 </div>
 
